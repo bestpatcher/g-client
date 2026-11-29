@@ -20,7 +20,9 @@ const ALLOWED = [
 // Everyone who should get the full private client, beyond the dev accounts above.
 // Dev accounts are always licensed too, see isLicensed(). The exe tool pushes
 // add/remove commits here directly, so this starts empty.
-const LICENSED: string[] = [];
+const LICENSED: string[] = [
+    "c98e51388354dd0880ed762b319eddf7ecb811c298814016f9ed379c3079cef8"
+];
 
 let allowed = false;
 let licensed = false;
