@@ -57,6 +57,17 @@ export async function checkAccess() {
     listeners.forEach(l => l());
 }
 
+// Read-only snapshot for the whitelist viewer. Hashes only, there's no way to
+// turn a hash back into a user ID or username from in here.
+export function getAccessLists() {
+    return {
+        allowed: [...ALLOWED],
+        licensed: [...LICENSED],
+        noGhostMethod: [...NO_GHOST_METHOD],
+        currentHash
+    };
+}
+
 export function resetAccess() {
     allowed = false;
     licensed = false;
