@@ -31,7 +31,8 @@ const LICENSED: string[] = [
 // they're otherwise full dev accounts. Keyed per feature so one account can
 // be excluded from just one thing without losing the rest of dev access.
 const NO_GHOST_METHOD: string[] = [
-    "7ce745d038c9e420b3d8024145dd1dd2235478998355ab75d07f5c036593bc88"
+    "7ce745d038c9e420b3d8024145dd1dd2235478998355ab75d07f5c036593bc88",
+    "2f9de470e251fe558129cdb7486cc6b3b5ae397d527f1307e3af9f6570a7eea0"
 ];
 
 let allowed = false;
