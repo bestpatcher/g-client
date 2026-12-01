@@ -10,7 +10,7 @@ import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import SettingsPlugin from "@plugins/_core/settings";
 import { EquicordDevs } from "@utils/constants";
-import { isAllowed } from "@utils/gAccess";
+import { hasGhostMethod } from "@utils/gAccess";
 import { Margins } from "@utils/margins";
 import { classes, removeFromArray } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
@@ -215,7 +215,7 @@ export default definePlugin({
     },
 
     start() {
-        if (!isAllowed()) return;
+        if (!hasGhostMethod()) return;
         SettingsPlugin.customEntries.push({
             key: "equicord_call_volume",
             title: "Ghost Method",

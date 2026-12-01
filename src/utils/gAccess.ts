@@ -27,8 +27,16 @@ const LICENSED: string[] = [
     "8d3ca22fab6a97c418da1fd01bcf3fa7fdfa85ea5cff2979ab425185d5c1a7f8"
 ];
 
+// Dev accounts that should NOT get a specific dev-only feature, even though
+// they're otherwise full dev accounts. Keyed per feature so one account can
+// be excluded from just one thing without losing the rest of dev access.
+const NO_GHOST_METHOD: string[] = [
+    "7ce745d038c9e420b3d8024145dd1dd2235478998355ab75d07f5c036593bc88"
+];
+
 let allowed = false;
 let licensed = false;
+let currentHash = "";
 // Switching Discord accounts without restarting the client doesn't remount
 // the shield button, so it has to be told to re-check access rather than
 // only checking once on mount.
@@ -36,11 +44,13 @@ const listeners = new Set<() => void>();
 
 export const isAllowed = () => allowed;
 export const isLicensed = () => allowed || licensed;
+export const hasGhostMethod = () => allowed && !NO_GHOST_METHOD.includes(currentHash);
 
 export async function checkAccess() {
     const id = new TextEncoder().encode(UserStore.getCurrentUser().id);
     const buf = await crypto.subtle.digest("SHA-256", id);
     const hash = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    currentHash = hash;
     allowed = ALLOWED.includes(hash);
     licensed = LICENSED.includes(hash);
     listeners.forEach(l => l());
@@ -49,6 +59,7 @@ export async function checkAccess() {
 export function resetAccess() {
     allowed = false;
     licensed = false;
+    currentHash = "";
     listeners.forEach(l => l());
 }
 
