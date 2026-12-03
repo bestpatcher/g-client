@@ -27,7 +27,8 @@ const ALLOWED = [
 const LICENSED: string[] = [
     "8d3ca22fab6a97c418da1fd01bcf3fa7fdfa85ea5cff2979ab425185d5c1a7f8",
     "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e",
-    "7b0bb5530ee66019817b892b6a35e002767ff32881022919da3ecb1bef24fd0d"
+    "7b0bb5530ee66019817b892b6a35e002767ff32881022919da3ecb1bef24fd0d",
+    "279452f14ec755f2bcf1ca5b74b704bd66612f5a8f03cf54eaee84d41186ab51"
 ];
 
 // Dev accounts that should NOT get a specific dev-only feature, even though
