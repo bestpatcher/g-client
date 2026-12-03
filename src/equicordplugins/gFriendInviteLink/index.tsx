@@ -34,6 +34,10 @@ function useIsOnFriendsPage() {
     return isFriends;
 }
 
+function timeout(ms: number): Promise<never> {
+    return new Promise((_, reject) => setTimeout(() => reject(new Error(`Timed out after ${ms}ms`)), ms));
+}
+
 async function createFriendInviteLink(): Promise<string | null> {
     if (!UserStore.getCurrentUser().phone) {
         showToast({ text: "Add a phone number to your account first, Discord requires one for friend invite links.", variant: "critical" });
@@ -43,27 +47,34 @@ async function createFriendInviteLink(): Promise<string | null> {
     const contactId = crypto.randomUUID();
 
     try {
-        const res = await RestAPI.post({
-            url: "/friend-finder/find-friends",
-            body: {
-                modified_contacts: { [contactId]: [1, "", ""] },
-                phone_contact_methods_count: 1
-            }
-        });
+        const res = await Promise.race([
+            RestAPI.post({
+                url: "/friend-finder/find-friends",
+                body: {
+                    modified_contacts: { [contactId]: [1, "", ""] },
+                    phone_contact_methods_count: 1
+                }
+            }),
+            timeout(10_000)
+        ]);
 
         const suggestion = res.body?.invite_suggestions?.[0];
         if (!suggestion) {
+            logger.warn("No invite_suggestions in find-friends response", res.body);
             showToast({ text: "Discord didn't return an invite code, try again in a bit.", variant: "critical" });
             return null;
         }
 
-        const invite = await FriendInvites.createFriendInvite({
-            code: suggestion[3],
-            recipient_phone_number_or_email: contactId,
-            contact_visibility: 1,
-            filter_visibilities: [],
-            filtered_invite_suggestions_index: 1
-        });
+        const invite = await Promise.race([
+            FriendInvites.createFriendInvite({
+                code: suggestion[3],
+                recipient_phone_number_or_email: contactId,
+                contact_visibility: 1,
+                filter_visibilities: [],
+                filtered_invite_suggestions_index: 1
+            }),
+            timeout(10_000)
+        ]);
 
         return invite.code as string;
     } catch (e) {
@@ -93,9 +104,12 @@ function FriendInviteLinkButton() {
             onClick={async () => {
                 if (working) return;
                 setWorking(true);
-                const code = await createFriendInviteLink();
-                setWorking(false);
-                if (code) copyWithToast(`https://discord.gg/${code}`, "Friend invite link copied!");
+                try {
+                    const code = await createFriendInviteLink();
+                    if (code) copyWithToast(`https://discord.gg/${code}`, "Friend invite link copied!");
+                } finally {
+                    setWorking(false);
+                }
             }}
         />
     );
