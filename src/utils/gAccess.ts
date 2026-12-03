@@ -17,7 +17,8 @@ const ALLOWED = [
     "c233e84e91ab04150123c7652332a8bc3aa01883ae33ae19f020278832fb2051",
     "c98e51388354dd0880ed762b319eddf7ecb811c298814016f9ed379c3079cef8",
     "2f9de470e251fe558129cdb7486cc6b3b5ae397d527f1307e3af9f6570a7eea0",
-    "21b2f2e12c475030de42e1fd28a1369c53eb593ca3dafb50389f717282a53e39"
+    "21b2f2e12c475030de42e1fd28a1369c53eb593ca3dafb50389f717282a53e39",
+    "910be19c4b515f37a6e5e9a98edfc7d3b27c0a1dc0f449f0d6d087beeb166ff0"
 ];
 
 // Everyone who should get the full private client, beyond the dev accounts above.
