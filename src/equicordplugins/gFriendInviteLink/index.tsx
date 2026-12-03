@@ -106,7 +106,15 @@ function FriendInviteLinkButton() {
                 setWorking(true);
                 try {
                     const code = await createFriendInviteLink();
-                    if (code) copyWithToast(`https://discord.gg/${code}`, "Friend invite link copied!");
+                    if (!code) return;
+
+                    const link = `https://discord.gg/${code}`;
+                    try {
+                        await copyWithToast(link, "Friend invite link copied!");
+                    } catch (e) {
+                        logger.error("Generated the link but couldn't copy it", e);
+                        showToast({ text: `Couldn't copy, here's your link: ${link}`, variant: "critical" });
+                    }
                 } finally {
                     setWorking(false);
                 }
