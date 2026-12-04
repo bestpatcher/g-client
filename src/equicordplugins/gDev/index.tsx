@@ -10,7 +10,7 @@ import { HeaderBarButton } from "@api/HeaderBar";
 import { addSurfacePropsProvider, notifySurfaceClassesChanged, type SurfaceId } from "@api/SurfaceClasses";
 import GStreamproof, { settings as streamproofSettings } from "@equicordplugins/gStreamproof";
 import { EquicordDevs } from "@utils/constants";
-import { checkAccess, isAllowed, useAccess } from "@utils/gAccess";
+import { checkAccess, isAllowed, useRealDev } from "@utils/gAccess";
 import definePlugin from "@utils/types";
 import { FriendsStore } from "@webpack/common";
 
@@ -66,7 +66,7 @@ function ShieldIcon({ width, height }: { width?: number; height?: number; }) {
 }
 
 function ShieldButton() {
-    return useAccess() ? <HeaderBarButton icon={ShieldIcon} tooltip="Developer Build" onClick={e => GStreamproof.openMenu(e)} /> : null;
+    return useRealDev() ? <HeaderBarButton icon={ShieldIcon} tooltip="Developer Build" onClick={e => GStreamproof.openMenu(e)} /> : null;
 }
 
 export default definePlugin({

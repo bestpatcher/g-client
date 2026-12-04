@@ -9,7 +9,7 @@ import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import SettingsPlugin from "@plugins/_core/settings";
 import { EquicordDevs } from "@utils/constants";
-import { getAccessLists, isAllowed } from "@utils/gAccess";
+import { canViewWhitelist, getAccessLists } from "@utils/gAccess";
 import { Margins } from "@utils/margins";
 import { removeFromArray } from "@utils/misc";
 import definePlugin from "@utils/types";
@@ -43,7 +43,7 @@ function Section({ title, hashes, currentHash }: { title: string; hashes: string
 }
 
 function WhitelistViewerTab() {
-    const { allowed, licensed, noGhostMethod, currentHash } = getAccessLists();
+    const { allowed, fakeDev, licensed, noGhostMethod, currentHash } = getAccessLists();
 
     return (
         <SettingsTab title="Whitelist">
@@ -52,6 +52,7 @@ function WhitelistViewerTab() {
                 usernames to show here, just whether a hash matches your own account.
             </Paragraph>
             <Section title="Dev build" hashes={allowed} currentHash={currentHash} />
+            <Section title="Fake Dev Build" hashes={fakeDev} currentHash={currentHash} />
             <Section title="Private Client" hashes={licensed} currentHash={currentHash} />
             <Section title="No Ghost Method" hashes={noGhostMethod} currentHash={currentHash} />
         </SettingsTab>
@@ -60,13 +61,13 @@ function WhitelistViewerTab() {
 
 export default definePlugin({
     name: "GWhitelistViewer",
-    description: "Adds a Whitelist tab showing the current dev/private access lists, dev accounts only.",
+    description: "Adds a Whitelist tab showing the current dev/private access lists, restricted to a couple of real dev accounts.",
     authors: [EquicordDevs.nobody],
     required: true,
     hidden: true,
 
     start() {
-        if (!isAllowed()) return;
+        if (!canViewWhitelist()) return;
         SettingsPlugin.customEntries.push({
             key: "equicord_whitelist_viewer",
             title: "Whitelist",
