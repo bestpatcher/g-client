@@ -6,8 +6,11 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { EquicordDevs } from "@utils/constants";
+import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { findByProps } from "@webpack";
+
+const logger = new Logger("PlatformSpoofer");
 
 const PLATFORMS = {
     Windows: { os: "Windows", browser: "Discord Client", device: "Discord Client" },
@@ -46,9 +49,16 @@ function patchSocket(socket: any) {
     if (!socket || socket.__psPatched) return;
     _origSend = socket.send.bind(socket);
     socket.send = function (op: number, data: any, flag?: boolean) {
-        if (op === 2 && data?.properties) {
-            const p = (settings.store.platform as Platform) ?? "Windows";
-            Object.assign(data.properties, PLATFORMS[p]);
+        // This runs on every single gateway op, IDENTIFY included, so nothing in
+        // here is allowed to throw. Anything unexpected just falls through to
+        // sending the original data.
+        try {
+            if (op === 2 && data?.properties) {
+                const p = (settings.store.platform as Platform) ?? "Windows";
+                Object.assign(data.properties, PLATFORMS[p]);
+            }
+        } catch (e) {
+            logger.error("Failed to spoof platform, sending original data untouched", e);
         }
         return _origSend!(op, data, flag);
     };
@@ -92,9 +102,11 @@ export default definePlugin({
     start() {
         const socket = getSocket();
         if (!socket) return;
+        // Only wrap the socket here. Forcing a reconnect on every plugin start,
+        // not just when the platform setting actually changes, meant this could
+        // tear down and reopen the gateway connection during sign-in itself,
+        // which Discord can read as abuse and respond to by killing the session.
         patchSocket(socket);
-        const GCS = findByProps("getSocket", "isConnected");
-        if (GCS?.isConnected()) forceIdentify();
     },
 
     stop() {
