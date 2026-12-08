@@ -135,38 +135,45 @@ function installSendHook() {
     originalSend = orig;
 
     WebSocket.prototype.send = function (this: WebSocket, data: any) {
-        const isGateway = Boolean(this.url?.includes("gateway"));
-        if (isGateway) {
-            stats.gatewayUrl = this.url.split("?")[0] + (this.url.includes("encoding=") ? "?" + this.url.split("?")[1] : "");
-            if (typeof data === "string") {
-                stats.stringSends++;
-                const op = /"op":\s*(\d+)/.exec(data.slice(0, 80))?.[1];
-                if (op) stats.ops[op] = (stats.ops[op] ?? 0) + 1;
-            } else stats.binarySends++;
-        }
-
-        if (typeof data === "string") {
-            if (data.includes("\"op\":4")) {
-                try {
-                    const msg = JSON.parse(data);
-                    if (msg?.op === 4 && msg.d && "self_mute" in msg.d) {
-                        gatewaySocket = this;
-                        realVoiceState = { ...msg.d };
-                        const sent = patchHits === 0 ? withFakeState(msg.d) : msg.d;
-                        stats.op4Seen++;
-                        stats.lastOp4Keys = Object.keys(msg.d);
-                        stats.lastOp4Real = { self_mute: msg.d.self_mute, self_deaf: msg.d.self_deaf };
-                        stats.lastOp4Sent = { self_mute: sent.self_mute, self_deaf: sent.self_deaf };
-                        logger.info("Voice state sent", stats.lastOp4Real, "->", stats.lastOp4Sent);
-                        data = JSON.stringify({ ...msg, d: sent });
-                    }
-                } catch (e) {
-                    logger.error("Failed to process voice state message", e);
-                }
+        // This runs on every single send on every WebSocket in the app, including
+        // Discord's own gateway connection, so nothing in here is allowed to throw.
+        // Anything unexpected just falls through to sending the original data.
+        try {
+            const isGateway = Boolean(this.url?.includes("gateway"));
+            if (isGateway) {
+                stats.gatewayUrl = this.url.split("?")[0] + (this.url.includes("encoding=") ? "?" + this.url.split("?")[1] : "");
+                if (typeof data === "string") {
+                    stats.stringSends++;
+                    const op = /"op":\s*(\d+)/.exec(data.slice(0, 80))?.[1];
+                    if (op) stats.ops[op] = (stats.ops[op] ?? 0) + 1;
+                } else stats.binarySends++;
             }
-        } else if (!warnedBinary && this.url?.includes("gateway")) {
-            warnedBinary = true;
-            logger.warn("Gateway is using binary messages, fake mute and fake deafen are unavailable.");
+
+            if (typeof data === "string") {
+                if (data.includes("\"op\":4")) {
+                    try {
+                        const msg = JSON.parse(data);
+                        if (msg?.op === 4 && msg.d && "self_mute" in msg.d) {
+                            gatewaySocket = this;
+                            realVoiceState = { ...msg.d };
+                            const sent = patchHits === 0 ? withFakeState(msg.d) : msg.d;
+                            stats.op4Seen++;
+                            stats.lastOp4Keys = Object.keys(msg.d);
+                            stats.lastOp4Real = { self_mute: msg.d.self_mute, self_deaf: msg.d.self_deaf };
+                            stats.lastOp4Sent = { self_mute: sent.self_mute, self_deaf: sent.self_deaf };
+                            logger.info("Voice state sent", stats.lastOp4Real, "->", stats.lastOp4Sent);
+                            data = JSON.stringify({ ...msg, d: sent });
+                        }
+                    } catch (e) {
+                        logger.error("Failed to process voice state message", e);
+                    }
+                }
+            } else if (!warnedBinary && this.url?.includes("gateway")) {
+                warnedBinary = true;
+                logger.warn("Gateway is using binary messages, fake mute and fake deafen are unavailable.");
+            }
+        } catch (e) {
+            logger.error("Send hook failed, sending original data untouched", e);
         }
 
         return orig.call(this, data);
