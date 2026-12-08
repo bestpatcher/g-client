@@ -1,15 +1,8 @@
 .messagelogger-deleted {
-    --text-default: #89cff0;
-    --interactive-icon-default: #89cff0;
-    --text-muted: #89cff0;
-    --header-primary: #89cff0;
-    --embed-title: #89cff0;
-    --text-link: #89cff0;
-    --text-strong: #89cff0;
-    text-shadow: 0 0 4px #89cff0, 0 0 8px rgba(137, 207, 240, 0.6);
-}
-
-.messagelogger-deleted [id^="message-username"],
-.messagelogger-deleted [id^="message-username"] * {
-    color: #89cff0 !important; /* Replaces the role color on the author name of a deleted message */
+    --text-default: var(--status-danger, #f04747);
+    --interactive-icon-default: var(--status-danger, #f04747);
+    --text-muted: var(--status-danger, #f04747);
+    --embed-title: var(--red-460, #be3535);
+    --text-link: var(--red-460, #be3535);
+    --text-strong: var(--red-460, #be3535);
 }

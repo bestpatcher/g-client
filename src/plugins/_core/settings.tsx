@@ -182,7 +182,7 @@ export default definePlugin({
         if (!Array.isArray(layout)) return layout;
         // This patch runs unconditionally regardless of whether this plugin is "stopped",
         // so someone off the allow list has to be kept out here too, not just by GLicense
-        // stopping plugins — otherwise they'd keep seeing the whole settings section.
+        // stopping plugins, otherwise they'd keep seeing the whole settings section.
         if (!isLicensed()) return layout;
         if (layout.some(s => s?.key === "equicord_section")) return layout;
 

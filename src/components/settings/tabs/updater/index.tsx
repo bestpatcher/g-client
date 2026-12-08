@@ -24,9 +24,9 @@ import { Flex } from "@components/Flex";
 import { FormSwitch } from "@components/FormSwitch";
 import { Heading } from "@components/Heading";
 import { Link } from "@components/Link";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
-import { Margins } from "@utils/margins";
 import { useAwaiter } from "@utils/react";
 import { getRepo, isNewer, UpdateLogger } from "@utils/updater";
 import { React } from "@webpack/common";
@@ -108,6 +108,26 @@ function Updater() {
                     hideBorder
                 />
             </div>
+
+            <Divider className={Margins.top20} />
+
+            <Heading className={Margins.top20}>Repository</Heading>
+            <Paragraph className={Margins.bottom8}>
+                This is the GitHub repository where Equicord fetches updates from.
+            </Paragraph>
+            <Paragraph color="text-subtle">
+                {repoPending
+                    ? repo
+                    : err
+                        ? "Failed to retrieve - check console"
+                        : (
+                            <Link href={repo}>
+                                {repo.split("/").slice(-2).join("/")}
+                            </Link>
+                        )
+                }
+                {" "}(<HashLink hash={gitHash} repo={repo} disabled={repoPending} />)
+            </Paragraph>
 
             <Divider className={Margins.top20} />
 

@@ -143,10 +143,6 @@ export default definePlugin({
     description: "Allows you to pin private channels to the top of your DM list. To pin/unpin or re-order pins, right click DMs",
     tags: ["Friends", "Organisation"],
     authors: [Devs.Ven, Devs.Aria],
-    // IgnoredDms is required: true and writes straight into this plugin's category data,
-    // so the Ignored section needs this plugin's own rendering patches active for everyone,
-    // not just users who happened to turn PinDMs on manually.
-    required: true,
     settings,
     contextMenus,
 
@@ -476,7 +472,7 @@ export default definePlugin({
                 onContextMenu={e => openCategoryMenu(e, category)}
             >
                 <h2
-                    className={classes(headerClasses.privateChannelsHeaderContainer, "vc-pindms-section-container", category.collapsed ? "vc-pindms-collapsed" : "", category.id === "g-ignored" && "vc-ignored-header")}
+                    className={classes(headerClasses.privateChannelsHeaderContainer, "vc-pindms-section-container", category.collapsed ? "vc-pindms-collapsed" : "")}
                     style={{ color: `#${category.color.toString(16).padStart(6, "0")}` }}
                 >
                     <span className={headerClasses.headerText}>

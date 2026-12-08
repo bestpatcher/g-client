@@ -113,7 +113,16 @@ async function messageDeleteBulkHandler({ channelId, guildId, ids }: MessageDele
 
     await idb.addMessagesBulkIDB(messages);
 
-    // See LoggedMessageManager.addMessage: no auto-deletion here either.
+    if (messages.length > 0 && settings.store.timeBasedCleanupMinutes > 0) {
+        const currentChannelId = SelectedChannelStore.getChannelId();
+        const cutoffTime = new Date(Date.now() - settings.store.timeBasedCleanupMinutes * 60 * 1000).toISOString();
+        const oldGuildMessages = await idb.getOlderThanTimestampForGuildsIDB(cutoffTime, currentChannelId, settings.store.preserveCurrentChannel);
+
+        if (oldGuildMessages.length > 0) {
+            Flogger.info(`Deleting ${oldGuildMessages.length} old server messages older than ${settings.store.timeBasedCleanupMinutes} minutes (bulk cleanup)`);
+            await idb.deleteMessagesBulkIDB(oldGuildMessages.map(m => m.message_id));
+        }
+    }
 }
 
 async function messageUpdateHandler(payload: MessageUpdatePayload) {
@@ -350,23 +359,6 @@ export default definePlugin({
     },
 
     flux: {
-        async LOAD_MESSAGES_SUCCESS(payload: LoadMessagePayload & { restored?: boolean; }) {
-            const { channelId, messages } = payload;
-            if (payload.restored) return;
-
-            const records = await idb.getMessagesByChannelAndAfterTimestampIDB(channelId, payload.hasMoreBefore && messages.length ? messages[messages.length - 1].timestamp : "");
-            const newest = messages.length && payload.hasMoreAfter ? BigInt(messages[0].id) : null;
-            const missing = records
-                .filter(r => (r.status === idb.DBMessageStatus.DELETED || r.status === idb.DBMessageStatus.GHOST_PINGED) && !messages.some(m => m.id === r.message_id) && (newest === null || BigInt(r.message_id) <= newest))
-                .map(r => r.message);
-            if (!missing.length) return;
-
-            FluxDispatcher.dispatch({
-                ...payload,
-                restored: true,
-                messages: [...messages, ...missing].sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1))
-            });
-        },
         "MESSAGE_DELETE": messageDeleteHandler as any,
         "MESSAGE_DELETE_BULK": messageDeleteBulkHandler,
         "MESSAGE_UPDATE": messageUpdateHandler,
@@ -396,10 +388,6 @@ export default definePlugin({
         };
 
         Native.init();
-
-        // Without this, Chromium treats the log database as evictable and can wipe it
-        // under storage pressure with no warning.
-        navigator.storage?.persist?.().catch(e => Flogger.error("Failed to request persistent storage", e));
 
         if (settings.store.clearLogsOnRestart && !didClearLogsOnStartup) {
             try {
