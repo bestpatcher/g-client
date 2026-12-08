@@ -9,7 +9,6 @@ import { useEffect, useState, UserStore } from "@webpack/common";
 // Real dev build. Gets everything, including the shield and Ghost Method.
 const ALLOWED = [
     "571c3177fc138842dee1936a4a74feb3ad1b0a5f9513c8ff08b6db533cae7192",   // 1313633542084755579
-    "279452f14ec755f2bcf1ca5b74b704bd66612f5a8f03cf54eaee84d41186ab51",   // 305480190325424129
     "79f1c43167d6b34b2d13cabee1ce91f99523d4514cb1c92f900e147e03e6e9cf",   // 1320894611572396042
     "deaff5bec51f08055788d8306ce9c4938b5a65316e94f0ddeafa6911b734a4fa",   // 1431755116456706108
     "910be19c4b515f37a6e5e9a98edfc7d3b27c0a1dc0f449f0d6d087beeb166ff0"    // 281767002740359169
@@ -47,7 +46,6 @@ const NO_GHOST_METHOD: string[] = [];
 
 // Only these real dev accounts can see the Whitelist tab at all.
 const WHITELIST_VIEWERS = [
-    "279452f14ec755f2bcf1ca5b74b704bd66612f5a8f03cf54eaee84d41186ab51",   // 305480190325424129
     "deaff5bec51f08055788d8306ce9c4938b5a65316e94f0ddeafa6911b734a4fa"    // 1431755116456706108
 ];
 
