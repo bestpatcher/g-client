@@ -40,6 +40,15 @@ const settings = definePluginSettings({
 
 let _origSend: Function | null = null;
 let _socket: any = null;
+let spoofedThisIdentify = false;
+let appliedFallback = false;
+let fallbackTimeout: ReturnType<typeof setTimeout> | undefined;
+
+function applyFallbackOnce() {
+    if (appliedFallback || spoofedThisIdentify) return;
+    appliedFallback = true;
+    forceIdentify();
+}
 
 function getSocket(): any | null {
     return findByProps("getSocket", "isConnected")?.getSocket() ?? null;
@@ -56,6 +65,7 @@ function patchSocket(socket: any) {
             if (op === 2 && data?.properties) {
                 const p = (settings.store.platform as Platform) ?? "Windows";
                 Object.assign(data.properties, PLATFORMS[p]);
+                spoofedThisIdentify = true;
             }
         } catch (e) {
             logger.error("Failed to spoof platform, sending original data untouched", e);
@@ -100,16 +110,35 @@ export default definePlugin({
     settings,
 
     start() {
+        spoofedThisIdentify = false;
+        appliedFallback = false;
         const socket = getSocket();
         if (!socket) return;
-        // Only wrap the socket here. Forcing a reconnect on every plugin start,
-        // not just when the platform setting actually changes, meant this could
-        // tear down and reopen the gateway connection during sign-in itself,
-        // which Discord can read as abuse and respond to by killing the session.
         patchSocket(socket);
+
+        const GCS = findByProps("getSocket", "isConnected");
+        if (GCS?.isConnected()) {
+            // Already connected before we could patch it, which likely means the
+            // real identify already went out unspoofed. Forcing a reconnect to fix
+            // that right here is what caused the sign-out bug, so wait for things
+            // to settle well past the handshake before correcting it.
+            fallbackTimeout = setTimeout(applyFallbackOnce, 8000);
+        }
+    },
+
+    flux: {
+        // Covers the case where we weren't connected yet at start(), so the
+        // timeout above never got scheduled: by the time READY fires, the
+        // handshake that forcing a reconnect during caused the sign-out bug
+        // is long done, so it's safe to correct here instead.
+        READY: applyFallbackOnce
     },
 
     stop() {
+        if (fallbackTimeout !== undefined) {
+            clearTimeout(fallbackTimeout);
+            fallbackTimeout = undefined;
+        }
         unpatchSocket();
     },
 });
