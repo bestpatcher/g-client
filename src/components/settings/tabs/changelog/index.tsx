@@ -12,7 +12,6 @@ import { Divider } from "@components/Divider";
 import { ErrorCard } from "@components/ErrorCard";
 import { Heading } from "@components/Heading";
 import { DeleteIcon } from "@components/Icons";
-import { Link } from "@components/Link";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { HashLink } from "@components/settings/tabs/updater/Components";
@@ -531,25 +530,6 @@ function ChangelogContent() {
                     </Paragraph>
                 </ErrorCard>
             )}
-
-            <Divider className={Margins.top20} />
-
-            <Heading className={Margins.top20}>Repository</Heading>
-            <Paragraph className={Margins.bottom8}>
-                This is the GitHub repository where Equicord fetches updates from.
-            </Paragraph>
-            <Paragraph color="text-subtle">
-                {repoPending ? (
-                    repo
-                ) : repoErr ? (
-                    "Failed to retrieve - check console"
-                ) : (
-                    <Link href={repo}>
-                        {repo.split("/").slice(-2).join("/")}
-                    </Link>
-                )}
-                {" "}(<HashLink repo={repo} hash={gitHash} disabled={repoPending} />)
-            </Paragraph>
 
             {hasCurrentChanges && (
                 <>

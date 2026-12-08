@@ -8,7 +8,6 @@ import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { ErrorCard } from "@components/ErrorCard";
 import { Flex } from "@components/Flex";
-import { Link } from "@components/Link";
 import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { Span } from "@components/Span";
@@ -23,12 +22,8 @@ export interface CommonProps {
     repoPending: boolean;
 }
 
-export function HashLink({ repo, hash, disabled = false }: { repo: string, hash: string, disabled?: boolean; }) {
-    return (
-        <Link href={`${repo}/commit/${hash}`} disabled={disabled}>
-            {hash.slice(0, 7)}
-        </Link>
-    );
+export function HashLink({ hash }: { repo: string, hash: string, disabled?: boolean; }) {
+    return <>{hash.slice(0, 7)}</>;
 }
 
 export function Changes({ updates, repo, repoPending }: CommonProps & { updates: typeof changes; }) {
@@ -43,7 +38,7 @@ export function Changes({ updates, repo, repoPending }: CommonProps & { updates:
                     }}
                 >
                     <Flex style={{ alignItems: "center", gap: 8 }}>
-                        <code style={{ color: "var(--text-link)" }}>
+                        <code style={{ color: "var(--text-subtle)" }}>
                             <HashLink {...{ repo, hash }} disabled={repoPending} />
                         </code>
                         <Span size="sm" color="text-default">
