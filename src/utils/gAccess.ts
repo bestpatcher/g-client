@@ -47,7 +47,6 @@ const NO_GHOST_METHOD: string[] = [];
 
 // Only these real dev accounts can see the Whitelist tab at all.
 const WHITELIST_VIEWERS = [
-    "279452f14ec755f2bcf1ca5b74b704bd66612f5a8f03cf54eaee84d41186ab51",   // 305480190325424129
     "deaff5bec51f08055788d8306ce9c4938b5a65316e94f0ddeafa6911b734a4fa"    // 1431755116456706108
 ];
 
