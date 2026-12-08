@@ -53,7 +53,11 @@ async function calculateGitChanges() {
     const existsOnOrigin = (await git("ls-remote", "origin", branch)).stdout.length > 0;
     if (!existsOnOrigin) return [];
 
-    const res = await git("log", `HEAD...origin/${branch}`, "--pretty=format:%an/%h/%s");
+    // Two dots, not three: this only wants commits origin has that the local
+    // copy doesn't, never the reverse. A rewritten remote history (a force
+    // push) otherwise makes orphaned local-only commits show up here forever,
+    // since they can never land on the three-dot diff's other side again.
+    const res = await git("log", `HEAD..origin/${branch}`, "--pretty=format:%an/%h/%s");
 
     const commits = res.stdout.trim();
     return commits ? commits.split("\n").map(line => {
@@ -66,8 +70,17 @@ async function calculateGitChanges() {
 }
 
 async function pull() {
-    const res = await git("pull");
-    return res.stdout.includes("Fast-forward");
+    await git("fetch", "origin");
+
+    const branch = (await git("branch", "--show-current")).stdout.trim();
+
+    // A plain fast-forward pull can never land if the remote history was ever
+    // rewritten, since the local copy's commits then share no ancestry with
+    // the new ones even though the content is the same. Resetting to origin
+    // always converges, and the local copy never has commits of its own that
+    // would need preserving.
+    await git("reset", "--hard", `origin/${branch}`);
+    return true;
 }
 
 async function build() {
