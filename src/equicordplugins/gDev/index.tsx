@@ -36,21 +36,15 @@ function applyRelationshipCountsOverride() {
     realGetState = FriendsStore.getState.bind(FriendsStore);
     FriendsStore.getState = () => {
         const state = realGetState!();
-        try {
-            const rows = state?.rows;
-            if (rows && typeof rows.getRelationshipCounts === "function" && !wrappedRows.has(rows)) {
-                wrappedRows.add(rows);
-                const realRowCounts = rows.getRelationshipCounts.bind(rows);
-                rows.getRelationshipCounts = () => {
-                    const real = realRowCounts();
-                    const override = isAllowed() ? sanitizeCount(streamproofSettings.store.friendCount) : null;
-                    return override == null ? real : { ...real, [INCOMING_REQUEST]: override };
-                };
-            }
-        } catch {
-            // Some accounts' rows object isn't shaped the way we expect (read-only,
-            // proxied, whatever), in which case the friend count just doesn't get
-            // the override, instead of taking the whole store down with it.
+        const rows = state?.rows;
+        if (rows && typeof rows.getRelationshipCounts === "function" && !wrappedRows.has(rows)) {
+            const realRowCounts = rows.getRelationshipCounts.bind(rows);
+            rows.getRelationshipCounts = () => {
+                const real = realRowCounts();
+                const override = isAllowed() ? sanitizeCount(streamproofSettings.store.friendCount) : null;
+                return override == null ? real : { ...real, [INCOMING_REQUEST]: override };
+            };
+            wrappedRows.add(rows);
         }
         return state;
     };
