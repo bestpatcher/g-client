@@ -218,7 +218,7 @@ function CompactPluginCard({
                     {isRequired && " *"}
                 </span>
                 <span className="vc-changelog-entry-author">
-                    {plugin.authors?.[0]?.name || "Unknown"}
+                    dee
                 </span>
             </div>
             <div className="vc-changelog-entry-message">
