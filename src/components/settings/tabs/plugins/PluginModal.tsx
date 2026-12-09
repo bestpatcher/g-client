@@ -43,6 +43,10 @@ import { PluginMeta } from "~plugins";
 import { OptionComponentMap } from "./components";
 import { FavoriteButton, WebsiteButton } from "./PluginModalButtons";
 
+// Same icon GLogo puts in the top left corner, reused here so the plugin
+// credit matches it instead of a real Discord avatar lookup.
+const DEE_LOGO_URL = "https://equicord.org/assets/favicon.png";
+
 const cl = classNameFactory("vc-plugin-modal-");
 
 const AvatarStyles = findCssClassesLazy("moreUsers", "avatar", "clickableAvatar");
@@ -198,7 +202,7 @@ export default function PluginModal({ plugin, onRestartNeeded, onClose, transiti
                                 renderUser={(user: User) => (
                                     <img
                                         className={AvatarStyles.avatar}
-                                        src={user.getAvatarURL(void 0, 80, true)}
+                                        src={DEE_LOGO_URL}
                                         alt={user.username}
                                         title={user.username}
                                     />
