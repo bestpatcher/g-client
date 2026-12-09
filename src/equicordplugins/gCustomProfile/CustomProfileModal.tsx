@@ -10,13 +10,11 @@ import { debounce } from "@shared/debounce";
 import { identity } from "@utils/misc";
 import { Margins } from "@utils/margins";
 import { RenderModalProps } from "@vencord/discord-types";
-import { Checkbox, Modal, Select, showToast, TextInput, UserStore } from "@webpack/common";
+import { Checkbox, Modal, Select, showToast, TextInput, useState, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { ProfileSource, publishProfile } from "./directory";
 import { EMPTY_PROFILE, settings } from "./settings";
-
-const SETTINGS_KEYS = ["profiles"] as const;
 
 // Publishes the current account's fields so other $G/Private clients can see
 // them too. Debounced so typing in a text field doesn't fire a request per
@@ -57,12 +55,19 @@ function Field({ label, placeholder, value, onChange }: { label: string; placeho
 
 export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProps; }) {
     const currentId = UserStore.getCurrentUser()?.id ?? "";
-    const { profiles } = settings.use(SETTINGS_KEYS);
-    const profile = profiles[currentId] ?? EMPTY_PROFILE;
+
+    // Typing drives this local state directly, not the settings proxy: reading
+    // a nested OptionType.CUSTOM object back through settings.use() rewraps it
+    // in a fresh Proxy on every access, which was the actual cause of
+    // keystrokes not sticking. Settings are still the source of truth; this
+    // just reads them once on open and writes back out on every change.
+    const [profile, setProfile] = useState<ProfileSource>(() => settings.plain.profiles[currentId] ?? EMPTY_PROFILE);
     const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier } = profile;
 
     const update = (patch: Partial<ProfileSource>) => {
-        settings.store.profiles = { ...settings.store.profiles, [currentId]: { ...profile, ...patch } };
+        const next = { ...profile, ...patch };
+        setProfile(next);
+        settings.store.profiles = { ...settings.store.profiles, [currentId]: next };
         schedulePublish();
     };
 
