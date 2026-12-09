@@ -108,6 +108,7 @@ export const CspPolicies: PolicyMap = {
     "huggingface.co": ConnectSrc,
     "*.huggingface.co": ConnectSrc,
     "*.hf.co": ConnectSrc,
+    "gmt-license-api-1.onrender.com": ConnectSrc, // GLicense and Custom Profile directory
     "st.ayaka.one": ImageSrc,
     "placeholder.nin0.dev": ImageSrc,
     "twemoji.maxcdn.com": ImageSrc,
