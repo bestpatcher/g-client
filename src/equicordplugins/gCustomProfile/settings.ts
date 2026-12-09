@@ -7,13 +7,22 @@
 import { definePluginSettings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
+import { ProfileSource } from "./directory";
+
+export const EMPTY_PROFILE: ProfileSource = {
+    username: "",
+    displayName: "",
+    avatarUrl: "",
+    bannerUrl: "",
+    simulateNitro: false,
+    badges: [],
+    nitroTier: "",
+    giftTier: ""
+};
+
+// Keyed by Discord user ID, since this client gets signed into more than one
+// account and a flat store would leak one account's fake profile onto all
+// the others.
 export const settings = definePluginSettings({
-    username: { type: OptionType.CUSTOM, default: "" },
-    displayName: { type: OptionType.CUSTOM, default: "" },
-    avatarUrl: { type: OptionType.CUSTOM, default: "" },
-    bannerUrl: { type: OptionType.CUSTOM, default: "" },
-    simulateNitro: { type: OptionType.CUSTOM, default: false },
-    badges: { type: OptionType.CUSTOM, default: [] as string[] },
-    nitroTier: { type: OptionType.CUSTOM, default: "" },
-    giftTier: { type: OptionType.CUSTOM, default: "" }
+    profiles: { type: OptionType.CUSTOM, default: {} as Record<string, ProfileSource> }
 });

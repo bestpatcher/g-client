@@ -13,26 +13,20 @@ import { RenderModalProps } from "@vencord/discord-types";
 import { Checkbox, Modal, Select, showToast, TextInput, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
-import { publishProfile } from "./directory";
-import { settings } from "./settings";
+import { ProfileSource, publishProfile } from "./directory";
+import { EMPTY_PROFILE, settings } from "./settings";
 
-const FIELDS = ["username", "displayName", "avatarUrl", "bannerUrl", "simulateNitro", "badges", "nitroTier", "giftTier"] as const;
+const SETTINGS_KEYS = ["profiles"] as const;
 
-// Publishes the current fields so other $G/Private clients can see them too.
-// Debounced so typing in a text field doesn't fire a request per keystroke.
+// Publishes the current account's fields so other $G/Private clients can see
+// them too. Debounced so typing in a text field doesn't fire a request per
+// keystroke.
 const schedulePublish = debounce(async () => {
     const id = UserStore.getCurrentUser()?.id;
     if (!id) return;
-    const result = await publishProfile(id, {
-        username: settings.store.username,
-        displayName: settings.store.displayName,
-        avatarUrl: settings.store.avatarUrl,
-        bannerUrl: settings.store.bannerUrl,
-        simulateNitro: settings.store.simulateNitro,
-        badges: settings.store.badges,
-        nitroTier: settings.store.nitroTier,
-        giftTier: settings.store.giftTier
-    });
+    const profile = settings.store.profiles[id];
+    if (!profile) return;
+    const result = await publishProfile(id, profile);
     if (!result.ok) {
         showToast({ text: `Custom Profile didn't publish: ${result.reason}`, variant: "critical" });
     }
@@ -62,11 +56,18 @@ function Field({ label, placeholder, value, onChange }: { label: string; placeho
 }
 
 export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProps; }) {
-    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier } = settings.use(FIELDS);
+    const currentId = UserStore.getCurrentUser()?.id ?? "";
+    const { profiles } = settings.use(SETTINGS_KEYS);
+    const profile = profiles[currentId] ?? EMPTY_PROFILE;
+    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier } = profile;
+
+    const update = (patch: Partial<ProfileSource>) => {
+        settings.store.profiles = { ...settings.store.profiles, [currentId]: { ...profile, ...patch } };
+        schedulePublish();
+    };
 
     const toggleBadge = (id: string) => {
-        settings.store.badges = badges.includes(id) ? badges.filter(b => b !== id) : [...badges, id];
-        schedulePublish();
+        update({ badges: badges.includes(id) ? badges.filter(b => b !== id) : [...badges, id] });
     };
 
     return (
@@ -74,22 +75,12 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
             {...modalProps}
             size="md"
             title="Custom Profile"
-            subtitle="Visible to everyone on $G and Private, not just you."
+            subtitle="Visible to everyone on $G and Private, not just you. Set per account."
             actions={[
                 {
                     text: "Reset",
                     variant: "dangerPrimary",
-                    onClick: () => {
-                        settings.store.username = "";
-                        settings.store.displayName = "";
-                        settings.store.avatarUrl = "";
-                        settings.store.bannerUrl = "";
-                        settings.store.simulateNitro = false;
-                        settings.store.badges = [];
-                        settings.store.nitroTier = "";
-                        settings.store.giftTier = "";
-                        schedulePublish();
-                    }
+                    onClick: () => update(EMPTY_PROFILE)
                 },
                 {
                     text: "Done",
@@ -98,14 +89,14 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                 }
             ]}
         >
-            <Field label="Username" placeholder="Leave blank to use your real username" value={username} onChange={v => { settings.store.username = v; schedulePublish(); }} />
-            <Field label="Display name" placeholder="Leave blank to use your real display name" value={displayName} onChange={v => { settings.store.displayName = v; schedulePublish(); }} />
-            <Field label="Avatar URL" placeholder="Leave blank to use your real avatar" value={avatarUrl} onChange={v => { settings.store.avatarUrl = v; schedulePublish(); }} />
-            <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => { settings.store.bannerUrl = v; schedulePublish(); }} />
+            <Field label="Username" placeholder="Leave blank to use your real username" value={username} onChange={v => update({ username: v })} />
+            <Field label="Display name" placeholder="Leave blank to use your real display name" value={displayName} onChange={v => update({ displayName: v })} />
+            <Field label="Avatar URL" placeholder="Leave blank to use your real avatar" value={avatarUrl} onChange={v => update({ avatarUrl: v })} />
+            <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => update({ bannerUrl: v })} />
 
             <Checkbox
                 value={simulateNitro}
-                onChange={(_event, checked) => { settings.store.simulateNitro = checked; schedulePublish(); }}
+                onChange={(_event, checked) => update({ simulateNitro: checked })}
                 type="row"
                 className={Margins.bottom16}
             >
@@ -126,8 +117,8 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                 ))}
             </Flex>
 
-            <TierSelect label="Nitro badge" tiers={NITRO_TIERS} value={nitroTier} onChange={v => { settings.store.nitroTier = v; schedulePublish(); }} />
-            <TierSelect label="Gifting badge" tiers={GIFT_TIERS} value={giftTier} onChange={v => { settings.store.giftTier = v; schedulePublish(); }} />
+            <TierSelect label="Nitro badge" tiers={NITRO_TIERS} value={nitroTier} onChange={v => update({ nitroTier: v })} />
+            <TierSelect label="Gifting badge" tiers={GIFT_TIERS} value={giftTier} onChange={v => update({ giftTier: v })} />
         </Modal>
     );
 }

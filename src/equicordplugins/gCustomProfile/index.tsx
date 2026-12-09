@@ -36,7 +36,7 @@ function isSelf(id: string | undefined) {
 // else's settings.
 function resolveOverride(userId: string | undefined): ProfileSource | undefined {
     if (!userId) return undefined;
-    if (isSelf(userId) && isAllowed()) return settings.store;
+    if (isSelf(userId) && isAllowed()) return settings.store.profiles[userId];
     return getRemoteProfile(userId);
 }
 
