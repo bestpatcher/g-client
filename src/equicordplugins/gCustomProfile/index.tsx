@@ -12,6 +12,7 @@ import { EquicordDevs } from "@utils/constants";
 import { isAllowed } from "@utils/gAccess";
 import definePlugin from "@utils/types";
 import { User } from "@vencord/discord-types";
+import { findStoreLazy } from "@webpack";
 import { closeModal, IconUtils, openModal, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
@@ -19,12 +20,20 @@ import { CustomProfileModal } from "./CustomProfileModal";
 import { getRemoteProfile, ProfileSource, startDirectorySync, stopDirectorySync } from "./directory";
 import { settings } from "./settings";
 
+// Switch Accounts reads its rows from here, not from UserStore: it has to know
+// about accounts the current session was never signed into, so it keeps its
+// own small local cache of { id, username, avatar, ... } instead.
+interface CachedAccount { id: string; username: string; [key: string]: unknown; }
+const MultiAccountStore = findStoreLazy("MultiAccountStore") as { getUsers(): CachedAccount[]; };
+
 let realGetUser: typeof UserStore.getUser | null = null;
 let realGetCurrentUser: typeof UserStore.getCurrentUser | null = null;
 let realGetUserAvatarURL: typeof IconUtils.getUserAvatarURL | null = null;
 let realGetUserBannerURL: typeof IconUtils.getUserBannerURL | null = null;
+let realGetMultiAccountUsers: typeof MultiAccountStore.getUsers | null = null;
 
 const proxyCache = new WeakMap<User, User>();
+const accountOverrideCache = new WeakMap<CachedAccount, CachedAccount>();
 
 function isSelf(id: string | undefined) {
     return !!id && !!realGetCurrentUser && realGetCurrentUser()?.id === id;
@@ -64,6 +73,18 @@ function overrideUser(user: User): User {
     return proxy;
 }
 
+function overrideAccount(account: CachedAccount): CachedAccount {
+    const source = resolveOverride(account.id);
+    if (!source?.username) return account;
+
+    const cached = accountOverrideCache.get(account);
+    if (cached) return cached;
+
+    const overridden = { ...account, username: source.username };
+    accountOverrideCache.set(account, overridden);
+    return overridden;
+}
+
 function applyOverrides() {
     if (realGetUser) return;
 
@@ -92,6 +113,9 @@ function applyOverrides() {
         if (override?.bannerUrl) return override.bannerUrl;
         return realGetUserBannerURL!(args);
     };
+
+    realGetMultiAccountUsers = MultiAccountStore.getUsers.bind(MultiAccountStore);
+    MultiAccountStore.getUsers = () => realGetMultiAccountUsers!().map(overrideAccount);
 }
 
 function removeOverrides() {
@@ -99,7 +123,9 @@ function removeOverrides() {
     if (realGetCurrentUser) UserStore.getCurrentUser = realGetCurrentUser;
     if (realGetUserAvatarURL) IconUtils.getUserAvatarURL = realGetUserAvatarURL;
     if (realGetUserBannerURL) IconUtils.getUserBannerURL = realGetUserBannerURL;
+    if (realGetMultiAccountUsers) MultiAccountStore.getUsers = realGetMultiAccountUsers;
     realGetUser = realGetCurrentUser = realGetUserAvatarURL = realGetUserBannerURL = null;
+    realGetMultiAccountUsers = null;
 }
 
 function GemIcon({ name, color }: { name: string; color: string; }) {
