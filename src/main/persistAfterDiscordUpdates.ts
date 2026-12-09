@@ -40,4 +40,31 @@ if (process.platform === "win32" || process.platform === "linux") {
     // Try to patch latest on before-quit
     // Discord's Win32 updater will call app.quit() on restart and open new version on will-quit
     app.on("before-quit", patchLatest);
+
+    // The two mechanisms above both assume the relaunch goes through Discord's
+    // own updater module, either by emitting host-updated or by calling
+    // app.quit() (which fires before-quit). A manual "click here to update"
+    // toast can instead relaunch through a plain app.relaunch() + app.exit(),
+    // which skips both: app.exit() never fires before-quit or will-quit at
+    // all. Patching the app methods themselves instead of an event catches
+    // every relaunch path regardless of which one Discord used. patchLatest()
+    // is a cheap no-op when nothing newer exists, so this is safe to run on
+    // every quit, not just update ones.
+    const originalRelaunch = app.relaunch.bind(app);
+    app.relaunch = options => {
+        patchLatest();
+        originalRelaunch(options);
+    };
+
+    const originalExit = app.exit.bind(app);
+    app.exit = exitCode => {
+        patchLatest();
+        originalExit(exitCode);
+    };
+
+    const originalQuit = app.quit.bind(app);
+    app.quit = () => {
+        patchLatest();
+        originalQuit();
+    };
 }
