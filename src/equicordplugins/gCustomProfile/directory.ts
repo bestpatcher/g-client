@@ -28,6 +28,9 @@ export interface ProfileSource {
     giftTier: string;
     /** ISO date string. Empty means use the real account creation date. */
     joinDate: string;
+    bio: string;
+    /** Hex color string like "#5865f2". Empty means no override. */
+    accentColor: string;
 }
 
 let directory: Record<string, ProfileSource> = {};

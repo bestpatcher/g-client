@@ -8,10 +8,11 @@ import { Button } from "@components/Button";
 import { Flex } from "@components/Flex";
 import { Heading } from "@components/Heading";
 import { debounce } from "@shared/debounce";
+import { fetchUserProfile } from "@utils/discord";
 import { identity } from "@utils/misc";
 import { Margins } from "@utils/margins";
-import { RenderModalProps, User } from "@vencord/discord-types";
-import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextInput, useState, UserStore } from "@webpack/common";
+import { RenderModalProps, User, UserProfile } from "@vencord/discord-types";
+import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextArea, TextInput, useState, UserStore } from "@webpack/common";
 
 import { badgeIdsFromFlags, BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { ProfileSource, publishProfile } from "./directory";
@@ -70,17 +71,24 @@ function findUserByUsername(input: string): User | undefined {
 // Nitro tier/gift tier and Server Booster have no real client-visible
 // equivalent (duration and guild-specific respectively), so those stay
 // whatever they were and are left for manual editing in the Edit tab.
-function profileFromUser(user: User): ProfileSource {
+// Banner, bio and accent color live on the full profile (UserProfileStore),
+// not the lightweight User object cached from guild/presence payloads, so
+// those three fall back to the basic user fields only when no profile
+// could be fetched at all.
+function profileFromUser(user: User, profile?: UserProfile): ProfileSource {
+    const banner = profile?.banner ?? user.banner;
     return {
         username: user.username,
         displayName: user.globalName ?? "",
         avatarUrl: IconUtils.getUserAvatarURL(user, true, 512),
-        bannerUrl: user.banner ? IconUtils.getUserBannerURL({ id: user.id, banner: user.banner, canAnimate: true, size: 512 }) : "",
+        bannerUrl: banner ? IconUtils.getUserBannerURL({ id: user.id, banner, canAnimate: true, size: 512 }) : "",
         simulateNitro: (user.premiumType ?? 0) > 0,
         badges: badgeIdsFromFlags(user.publicFlags),
         nitroTier: "",
         giftTier: "",
-        joinDate: user.createdAt.toISOString()
+        joinDate: user.createdAt.toISOString(),
+        bio: profile?.bio ?? "",
+        accentColor: profile?.accentColor != null ? `#${profile.accentColor.toString(16).padStart(6, "0")}` : ""
     };
 }
 
@@ -93,7 +101,7 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
     // keystrokes not sticking. Settings are still the source of truth; this
     // just reads them once on open and writes back out on every change.
     const [profile, setProfile] = useState<ProfileSource>(() => settings.plain.profiles[currentId] ?? EMPTY_PROFILE);
-    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate } = profile;
+    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate, bio, accentColor } = profile;
 
     const [tab, setTab] = useState<"edit" | "copy">("edit");
     const [copyInput, setCopyInput] = useState("");
@@ -109,13 +117,16 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
         update({ badges: badges.includes(id) ? badges.filter(b => b !== id) : [...badges, id] });
     };
 
-    const handleCopy = () => {
+    const handleCopy = async () => {
         const target = findUserByUsername(copyInput);
         if (!target) {
             showToast({ text: "Couldn't find anyone by that username. They need to be in a server or DM with you.", variant: "critical" });
             return;
         }
-        update(profileFromUser(target));
+        // Banner, bio and accent color aren't on the cached User object, only
+        // on the full profile, which may not have been fetched yet.
+        const profile = await fetchUserProfile(target.id).catch(() => undefined);
+        update(profileFromUser(target, profile));
         setCopyInput("");
         setTab("edit");
         showToast({ text: `Copied ${target.username}'s profile.`, variant: "success" });
@@ -163,7 +174,13 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                     <Field label="Display name" placeholder="Leave blank to use your real display name" value={displayName} onChange={v => update({ displayName: v })} />
                     <Field label="Avatar URL" placeholder="Leave blank to use your real avatar" value={avatarUrl} onChange={v => update({ avatarUrl: v })} />
                     <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => update({ bannerUrl: v })} />
+                    <Field label="Accent color" placeholder="Leave blank to use your real accent color, e.g. #5865f2" value={accentColor} onChange={v => update({ accentColor: v })} />
                     <Field label="Member since" placeholder="Leave blank to use your real account creation date" value={joinDate} onChange={v => update({ joinDate: v })} />
+
+                    <div className={Margins.bottom16}>
+                        <Heading tag="h5" className={Margins.bottom8}>Bio</Heading>
+                        <TextArea value={bio} onChange={v => update({ bio: v })} placeholder="Leave blank to use your real bio" />
+                    </div>
 
                     <Checkbox
                         value={simulateNitro}

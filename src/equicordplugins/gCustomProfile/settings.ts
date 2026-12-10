@@ -18,7 +18,9 @@ export const EMPTY_PROFILE: ProfileSource = {
     badges: [],
     nitroTier: "",
     giftTier: "",
-    joinDate: ""
+    joinDate: "",
+    bio: "",
+    accentColor: ""
 };
 
 // Keyed by Discord user ID, since this client gets signed into more than one

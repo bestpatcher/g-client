@@ -11,9 +11,9 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { EquicordDevs } from "@utils/constants";
 import { isAllowed } from "@utils/gAccess";
 import definePlugin from "@utils/types";
-import { User } from "@vencord/discord-types";
+import { User, UserProfile, UserProfileBase } from "@vencord/discord-types";
 import { findStoreLazy } from "@webpack";
-import { closeModal, IconUtils, openModal, UserStore } from "@webpack/common";
+import { closeModal, IconUtils, openModal, SnowflakeUtils, UserProfileStore, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { CustomProfileModal } from "./CustomProfileModal";
@@ -31,6 +31,9 @@ let realGetCurrentUser: typeof UserStore.getCurrentUser | null = null;
 let realGetUserAvatarURL: typeof IconUtils.getUserAvatarURL | null = null;
 let realGetUserBannerURL: typeof IconUtils.getUserBannerURL | null = null;
 let realGetMultiAccountUsers: typeof MultiAccountStore.getUsers | null = null;
+let realGetUserProfile: typeof UserProfileStore.getUserProfile | null = null;
+let realGetGuildMemberProfile: typeof UserProfileStore.getGuildMemberProfile | null = null;
+let realExtractTimestamp: typeof SnowflakeUtils.extractTimestamp | null = null;
 
 const proxyCache = new WeakMap<User, User>();
 const accountOverrideCache = new WeakMap<CachedAccount, CachedAccount>();
@@ -86,6 +89,24 @@ function overrideAccount(account: CachedAccount): CachedAccount {
     return overridden;
 }
 
+// Banner, bio and accent color on the full profile popout come from here,
+// not from the User object above: UserProfileStore holds its own separately
+// fetched record. The banner only needs to be truthy, since the real hash
+// never reaches the renderer anyway, every path that turns it into a URL
+// goes through the IconUtils.getUserBannerURL override below.
+function overrideProfile<T extends UserProfileBase>(userId: string | undefined, profile: T | null | undefined): T | null | undefined {
+    if (!profile) return profile;
+    const source = resolveOverride(userId);
+    if (!source) return profile;
+
+    const patch: Partial<T> = {};
+    if (source.bannerUrl) patch.banner = "gclient-custom-profile" as T["banner"];
+    if (source.accentColor) patch.accentColor = parseInt(source.accentColor.replace("#", ""), 16) as T["accentColor"];
+    if (source.bio) patch.bio = source.bio as T["bio"];
+    if (!Object.keys(patch).length) return profile;
+    return { ...profile, ...patch };
+}
+
 function applyOverrides() {
     if (realGetUser) return;
 
@@ -117,6 +138,25 @@ function applyOverrides() {
 
     realGetMultiAccountUsers = MultiAccountStore.getUsers.bind(MultiAccountStore);
     MultiAccountStore.getUsers = () => realGetMultiAccountUsers!().map(overrideAccount);
+
+    realGetUserProfile = UserProfileStore.getUserProfile.bind(UserProfileStore);
+    UserProfileStore.getUserProfile = (userId: string) => overrideProfile(userId, realGetUserProfile!(userId)) as UserProfile | undefined;
+
+    realGetGuildMemberProfile = UserProfileStore.getGuildMemberProfile.bind(UserProfileStore);
+    UserProfileStore.getGuildMemberProfile = (userId: string, guildId: string | undefined) =>
+        overrideProfile(userId, realGetGuildMemberProfile!(userId, guildId)) as UserProfileBase | null;
+
+    // "Member since" on the profile popout is computed straight from the id's
+    // snowflake timestamp, not from user.createdAt, so that getter override
+    // alone never reached it. Keyed on the snowflake string itself rather
+    // than a user object, so this only ever special-cases our own real id.
+    realExtractTimestamp = SnowflakeUtils.extractTimestamp.bind(SnowflakeUtils);
+    SnowflakeUtils.extractTimestamp = (snowflake: string) => {
+        const real = realExtractTimestamp!(snowflake);
+        if (!isSelf(snowflake) || !isAllowed()) return real;
+        const joinDate = settings.store.profiles[snowflake]?.joinDate;
+        return joinDate ? new Date(joinDate).getTime() : real;
+    };
 }
 
 function removeOverrides() {
@@ -125,8 +165,12 @@ function removeOverrides() {
     if (realGetUserAvatarURL) IconUtils.getUserAvatarURL = realGetUserAvatarURL;
     if (realGetUserBannerURL) IconUtils.getUserBannerURL = realGetUserBannerURL;
     if (realGetMultiAccountUsers) MultiAccountStore.getUsers = realGetMultiAccountUsers;
+    if (realGetUserProfile) UserProfileStore.getUserProfile = realGetUserProfile;
+    if (realGetGuildMemberProfile) UserProfileStore.getGuildMemberProfile = realGetGuildMemberProfile;
+    if (realExtractTimestamp) SnowflakeUtils.extractTimestamp = realExtractTimestamp;
     realGetUser = realGetCurrentUser = realGetUserAvatarURL = realGetUserBannerURL = null;
     realGetMultiAccountUsers = null;
+    realGetUserProfile = realGetGuildMemberProfile = realExtractTimestamp = null;
 }
 
 function GemIcon({ name, color }: { name: string; color: string; }) {
@@ -190,7 +234,7 @@ function openCustomProfileModal() {
 
 export default definePlugin({
     name: "GCustomProfile",
-    description: "Lets dev accounts fake their username, avatar, banner and badges across the whole client.",
+    description: "Lets dev accounts fake their username, avatar, banner, bio, accent color and badges across the whole client.",
     authors: [EquicordDevs.nobody],
     required: true,
     hidden: true,
