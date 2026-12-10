@@ -65,6 +65,10 @@ function overrideUser(user: User): User {
                 if (prop === "username" && source.username) return source.username;
                 if (prop === "globalName" && source.displayName) return source.displayName;
                 if (prop === "getAvatarURL" && source.avatarUrl) return () => source.avatarUrl;
+                // Just needs to be truthy so whatever reads it decides there
+                // is a banner to render at all; IconUtils.getUserBannerURL
+                // below is what actually turns it into the real URL.
+                if (prop === "banner" && source.bannerUrl) return "gclient-custom-profile";
                 if (prop === "displayNameStyles" && source.simulateNitro) {
                     return { colors: [0xff4fd8, 0x3a5fff], effect_id: 0, font_id: 0 };
                 }
