@@ -4,13 +4,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { Button } from "@components/Button";
 import { Flex } from "@components/Flex";
 import { Heading } from "@components/Heading";
 import { debounce } from "@shared/debounce";
 import { identity } from "@utils/misc";
 import { Margins } from "@utils/margins";
 import { RenderModalProps, User } from "@vencord/discord-types";
-import { Button, Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextInput, useState, UserStore } from "@webpack/common";
+import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextInput, useState, UserStore } from "@webpack/common";
 
 import { badgeIdsFromFlags, BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { ProfileSource, publishProfile } from "./directory";
