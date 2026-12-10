@@ -77,7 +77,10 @@ function findUserByUsername(input: string): User | undefined {
 // could be fetched at all.
 function profileFromUser(user: User, profile?: UserProfile): ProfileSource {
     const banner = profile?.banner ?? user.banner;
-    const hasNitro = (user.premiumType ?? 0) > 0;
+    // premiumType on the light user object is unreliable, same as banner
+    // above, it's usually only populated for yourself. The full profile's
+    // copy is the one actually backing the real Nitro badge.
+    const hasNitro = ((profile?.premiumType ?? user.premiumType) ?? 0) > 0;
     return {
         username: user.username,
         displayName: user.globalName ?? "",
