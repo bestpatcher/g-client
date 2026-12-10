@@ -9,10 +9,10 @@ import { Heading } from "@components/Heading";
 import { debounce } from "@shared/debounce";
 import { identity } from "@utils/misc";
 import { Margins } from "@utils/margins";
-import { RenderModalProps } from "@vencord/discord-types";
-import { Checkbox, Modal, Select, showToast, TextInput, useState, UserStore } from "@webpack/common";
+import { RenderModalProps, User } from "@vencord/discord-types";
+import { Button, Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextInput, useState, UserStore } from "@webpack/common";
 
-import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
+import { badgeIdsFromFlags, BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { ProfileSource, publishProfile } from "./directory";
 import { EMPTY_PROFILE, settings } from "./settings";
 
@@ -53,6 +53,36 @@ function Field({ label, placeholder, value, onChange }: { label: string; placeho
     );
 }
 
+// Only username is exact-match lookups against the client's own user cache
+// (people you share a server or DM with), same as how mentions resolve.
+// There's no API for Discord to look up an arbitrary username that isn't
+// already cached locally.
+function findUserByUsername(input: string): User | undefined {
+    const trimmed = input.trim().replace(/^@/, "");
+    const hashIdx = trimmed.lastIndexOf("#");
+    if (hashIdx > 0 && /^\d{4}$/.test(trimmed.slice(hashIdx + 1))) {
+        return UserStore.findByTag(trimmed.slice(0, hashIdx), trimmed.slice(hashIdx + 1));
+    }
+    return UserStore.findByTag(trimmed);
+}
+
+// Nitro tier/gift tier and Server Booster have no real client-visible
+// equivalent (duration and guild-specific respectively), so those stay
+// whatever they were and are left for manual editing in the Edit tab.
+function profileFromUser(user: User): ProfileSource {
+    return {
+        username: user.username,
+        displayName: user.globalName ?? "",
+        avatarUrl: IconUtils.getUserAvatarURL(user, true, 512),
+        bannerUrl: user.banner ? IconUtils.getUserBannerURL({ id: user.id, banner: user.banner, canAnimate: true, size: 512 }) : "",
+        simulateNitro: (user.premiumType ?? 0) > 0,
+        badges: badgeIdsFromFlags(user.publicFlags),
+        nitroTier: "",
+        giftTier: "",
+        joinDate: user.createdAt.toISOString()
+    };
+}
+
 export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProps; }) {
     const currentId = UserStore.getCurrentUser()?.id ?? "";
 
@@ -62,7 +92,10 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
     // keystrokes not sticking. Settings are still the source of truth; this
     // just reads them once on open and writes back out on every change.
     const [profile, setProfile] = useState<ProfileSource>(() => settings.plain.profiles[currentId] ?? EMPTY_PROFILE);
-    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier } = profile;
+    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate } = profile;
+
+    const [tab, setTab] = useState<"edit" | "copy">("edit");
+    const [copyInput, setCopyInput] = useState("");
 
     const update = (patch: Partial<ProfileSource>) => {
         const next = { ...profile, ...patch };
@@ -73,6 +106,18 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
 
     const toggleBadge = (id: string) => {
         update({ badges: badges.includes(id) ? badges.filter(b => b !== id) : [...badges, id] });
+    };
+
+    const handleCopy = () => {
+        const target = findUserByUsername(copyInput);
+        if (!target) {
+            showToast({ text: "Couldn't find anyone by that username. They need to be in a server or DM with you.", variant: "critical" });
+            return;
+        }
+        update(profileFromUser(target));
+        setCopyInput("");
+        setTab("edit");
+        showToast({ text: `Copied ${target.username}'s profile.`, variant: "success" });
     };
 
     return (
@@ -94,36 +139,58 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                 }
             ]}
         >
-            <Field label="Username" placeholder="Leave blank to use your real username" value={username} onChange={v => update({ username: v })} />
-            <Field label="Display name" placeholder="Leave blank to use your real display name" value={displayName} onChange={v => update({ displayName: v })} />
-            <Field label="Avatar URL" placeholder="Leave blank to use your real avatar" value={avatarUrl} onChange={v => update({ avatarUrl: v })} />
-            <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => update({ bannerUrl: v })} />
+            <TabBar type="top" look="brand" className={Margins.bottom16} selectedItem={tab} onItemSelect={setTab}>
+                <TabBar.Item key="edit" id="edit">Edit</TabBar.Item>
+                <TabBar.Item key="copy" id="copy">Copy Profile</TabBar.Item>
+            </TabBar>
 
-            <Checkbox
-                value={simulateNitro}
-                onChange={(_event, checked) => update({ simulateNitro: checked })}
-                type="row"
-                className={Margins.bottom16}
-            >
-                Simulate Nitro (gradient glow on your name)
-            </Checkbox>
+            {tab === "copy" ? (
+                <>
+                    <Field
+                        label="Username"
+                        placeholder="Their username, e.g. ghost"
+                        value={copyInput}
+                        onChange={setCopyInput}
+                    />
+                    <Button variant="primary" onClick={handleCopy} disabled={!copyInput.trim()}>
+                        Copy their profile onto mine
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <Field label="Username" placeholder="Leave blank to use your real username" value={username} onChange={v => update({ username: v })} />
+                    <Field label="Display name" placeholder="Leave blank to use your real display name" value={displayName} onChange={v => update({ displayName: v })} />
+                    <Field label="Avatar URL" placeholder="Leave blank to use your real avatar" value={avatarUrl} onChange={v => update({ avatarUrl: v })} />
+                    <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => update({ bannerUrl: v })} />
+                    <Field label="Member since" placeholder="Leave blank to use your real account creation date" value={joinDate} onChange={v => update({ joinDate: v })} />
 
-            <Heading tag="h5" className={Margins.bottom8}>Badges</Heading>
-            <Flex flexDirection="column" gap={4}>
-                {BADGE_CATALOG.map(b => (
                     <Checkbox
-                        key={b.id}
-                        value={badges.includes(b.id)}
-                        onChange={() => toggleBadge(b.id)}
+                        value={simulateNitro}
+                        onChange={(_event, checked) => update({ simulateNitro: checked })}
                         type="row"
+                        className={Margins.bottom16}
                     >
-                        {b.name}
+                        Simulate Nitro (gradient glow on your name)
                     </Checkbox>
-                ))}
-            </Flex>
 
-            <TierSelect label="Nitro badge" tiers={NITRO_TIERS} value={nitroTier} onChange={v => update({ nitroTier: v })} />
-            <TierSelect label="Gifting badge" tiers={GIFT_TIERS} value={giftTier} onChange={v => update({ giftTier: v })} />
+                    <Heading tag="h5" className={Margins.bottom8}>Badges</Heading>
+                    <Flex flexDirection="column" gap={4}>
+                        {BADGE_CATALOG.map(b => (
+                            <Checkbox
+                                key={b.id}
+                                value={badges.includes(b.id)}
+                                onChange={() => toggleBadge(b.id)}
+                                type="row"
+                            >
+                                {b.name}
+                            </Checkbox>
+                        ))}
+                    </Flex>
+
+                    <TierSelect label="Nitro badge" tiers={NITRO_TIERS} value={nitroTier} onChange={v => update({ nitroTier: v })} />
+                    <TierSelect label="Gifting badge" tiers={GIFT_TIERS} value={giftTier} onChange={v => update({ giftTier: v })} />
+                </>
+            )}
         </Modal>
     );
 }

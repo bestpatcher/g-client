@@ -65,6 +65,7 @@ function overrideUser(user: User): User {
                 if (prop === "displayNameStyles" && source.simulateNitro) {
                     return { colors: [0xff4fd8, 0x3a5fff], effect_id: 0, font_id: 0 };
                 }
+                if (prop === "createdAt" && source.joinDate) return new Date(source.joinDate);
             }
             return Reflect.get(target, prop, target);
         }

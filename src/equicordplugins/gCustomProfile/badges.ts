@@ -61,6 +61,28 @@ export const NITRO_TIERS: BadgeDef[] = [
     { id: "opal", name: "Opal (6+ years)", color: "#c58df0", url: TIER_ICON("opal"), displayName: "Nitro Opal", infoLabel: subscriberSince(84) }
 ];
 
+// Real Discord UserFlags bits that map onto one of our own catalog ids.
+// Server Booster has no such bit (it's guild-specific, not account-wide) so
+// it's left out here and stays a manual toggle in the Edit tab.
+const FLAG_BADGE_IDS: Array<[flag: number, id: string]> = [
+    [1 << 0, "staff"],
+    [1 << 1, "partner"],
+    [1 << 2, "hypesquad-events"],
+    [1 << 3, "bug-hunter-1"],
+    [1 << 6, "hypesquad-bravery"],
+    [1 << 7, "hypesquad-brilliance"],
+    [1 << 8, "hypesquad-balance"],
+    [1 << 9, "early-supporter"],
+    [1 << 14, "bug-hunter-2"],
+    [1 << 17, "verified-dev"],
+    [1 << 18, "mod-alumni"],
+    [1 << 22, "active-dev"]
+];
+
+export function badgeIdsFromFlags(flags: number): string[] {
+    return FLAG_BADGE_IDS.filter(([flag]) => (flags & flag) !== 0).map(([, id]) => id);
+}
+
 export const GIFT_TIERS: BadgeDef[] = [
     { id: "patron", name: "Patron", color: "#5865f2", url: BADGE_ICON("ac305d1b9481f312ce4419e7f8296558") },
     { id: "champion", name: "Champion", color: "#57a65a", url: BADGE_ICON("8b7792c4f65953d3ff564f23429cb79e") },

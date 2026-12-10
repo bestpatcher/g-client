@@ -26,6 +26,8 @@ export interface ProfileSource {
     badges: string[];
     nitroTier: string;
     giftTier: string;
+    /** ISO date string. Empty means use the real account creation date. */
+    joinDate: string;
 }
 
 let directory: Record<string, ProfileSource> = {};
