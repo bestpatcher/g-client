@@ -5,11 +5,9 @@
     "avatarUrl": "",
     "bannerUrl": "",
     "simulateNitro": false,
-    "badges": [
-      "staff"
-    ],
+    "badges": [],
     "nitroTier": "",
     "giftTier": "",
-    "updatedAt": 1796925576319
+    "updatedAt": 1796925580364
   }
 }
