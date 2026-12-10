@@ -15,7 +15,7 @@ import { User, UserProfile, UserProfileBase } from "@vencord/discord-types";
 import { findStoreLazy } from "@webpack";
 import { closeModal, IconUtils, openModal, SnowflakeUtils, UserProfileStore, UserStore } from "@webpack/common";
 
-import { BADGE_CATALOG, BADGE_ICON, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
+import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { CustomProfileModal } from "./CustomProfileModal";
 import { getRemoteProfile, ProfileSource, startDirectorySync, stopDirectorySync } from "./directory";
 import { settings } from "./settings";
@@ -93,11 +93,15 @@ function overrideAccount(account: CachedAccount): CachedAccount {
     return overridden;
 }
 
-// Banner, bio and accent color on the full profile popout come from here,
-// not from the User object above: UserProfileStore holds its own separately
-// fetched record. The banner only needs to be truthy, since the real hash
-// never reaches the renderer anyway, every path that turns it into a URL
-// goes through the IconUtils.getUserBannerURL override below.
+// Banner, bio, accent color and badges on the full profile popout come from
+// here, not from the User object above: UserProfileStore holds its own
+// separately fetched record. The banner only needs to be truthy, since the
+// real hash never reaches the renderer anyway, every path that turns it
+// into a URL goes through the IconUtils.getUserBannerURL override below.
+// Badges replace the real array outright rather than appending, since
+// Discord's native badge row reads profile.badges directly: appending
+// alongside it (the earlier approach, via the Badges API) showed the real
+// account's own Nitro badge next to the copied one instead of replacing it.
 function overrideProfile<T extends UserProfileBase>(userId: string | undefined, profile: T | null | undefined): T | null | undefined {
     if (!profile) return profile;
     const source = resolveOverride(userId);
@@ -107,6 +111,13 @@ function overrideProfile<T extends UserProfileBase>(userId: string | undefined, 
     if (source.bannerUrl) patch.banner = "gclient-custom-profile" as T["banner"];
     if (source.accentColor) patch.accentColor = parseInt(source.accentColor.replace("#", ""), 16) as T["accentColor"];
     if (source.bio) patch.bio = source.bio as T["bio"];
+    if (source.rawBadges.length) {
+        patch.badges = source.rawBadges.map((b, i) => ({
+            id: `gcustomprofile-${i}`,
+            description: b.description,
+            icon: b.icon
+        })) as T["badges"];
+    }
     if (!Object.keys(patch).length) return profile;
     return { ...profile, ...patch };
 }
@@ -221,29 +232,15 @@ function makeBadge(def: BadgeDef, hasBadge: (source: ProfileSource) => boolean):
     return { ...base, component: () => <GemIcon name={def.name} color={def.color} /> };
 }
 
-// Copy Profile's badges, rendered through the real icon hash copied from the
-// source account rather than our own catalog, so Nitro (and anything else
-// Discord redesigns) shows exactly as it does on the real account instead of
-// whatever our guess currently looks like.
-const copiedBadges: ProfileBadge = {
-    id: "gcustomprofile-copied",
-    position: BadgePosition.START,
-    shouldShow: ({ userId }) => !!resolveOverride(userId)?.rawBadges.length,
-    getBadges: ({ userId }) => {
-        const rawBadges = resolveOverride(userId)?.rawBadges ?? [];
-        return rawBadges.map((b, i) => ({
-            id: `gcustomprofile-copied-${i}`,
-            description: b.description,
-            iconSrc: BADGE_ICON(b.icon)
-        }));
-    }
-};
-
+// Copied badges (rawBadges) are NOT registered here through the Badges API:
+// that would append alongside Discord's native badge row instead of
+// replacing it, showing the real account's own Nitro badge next to the
+// copied one. They're spliced into profile.badges itself in overrideProfile
+// above, so Discord's own native rendering shows only the copied set.
 const registeredBadges = [
     ...BADGE_CATALOG.map(def => makeBadge(def, s => s.badges.includes(def.id))),
     ...NITRO_TIERS.map(def => makeBadge(def, s => s.nitroTier === def.id)),
-    ...GIFT_TIERS.map(def => makeBadge(def, s => s.giftTier === def.id)),
-    copiedBadges
+    ...GIFT_TIERS.map(def => makeBadge(def, s => s.giftTier === def.id))
 ];
 
 function openCustomProfileModal() {

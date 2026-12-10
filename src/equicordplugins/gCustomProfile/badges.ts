@@ -16,7 +16,7 @@ export interface BadgeDef {
     infoLabel?: string;
 }
 
-export const BADGE_ICON = (hash: string) => `https://cdn.discordapp.com/badge-icons/${hash}.png`;
+const BADGE_ICON = (hash: string) => `https://cdn.discordapp.com/badge-icons/${hash}.png`;
 // Not on Discord's own CDN under a stable hash; mirrored by a third-party
 // profile-spoofing tool whose whole purpose is faithfully copying these.
 // Unverified against the real client, confirm visually once shipped.
