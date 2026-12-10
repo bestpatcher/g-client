@@ -55,7 +55,11 @@ async function fetchUpdate() {
     if (!ahead_by)
         return false;
 
-    const data = await githubGet("/releases/latest");
+    // Not /releases/latest: the real build is tagged v2 and published as a
+    // pre-release, so that endpoint skips it and resolves to the separate
+    // "retired" release instead, overwriting a working install with its
+    // dummy asar.
+    const data = await githubGet("/releases/tags/v2");
     const asset = data.assets.find(a => a.name === ASAR_FILE);
     PendingUpdate = asset.browser_download_url;
 
