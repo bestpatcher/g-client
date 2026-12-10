@@ -1,13 +1,14 @@
 {
   "281767002740359169": {
-    "username": "",
-    "displayName": "",
-    "avatarUrl": "",
-    "bannerUrl": "",
+    "username": "shycat031",
+    "displayName": "awoffin",
+    "avatarUrl": "https://cdn.discordapp.com/avatars/1575332143176089622/e80b3d414fda99a35cd374a9a0ced314.webp?size=512",
+    "bannerUrl": "https://cdn.discordapp.com/banners/1575332143176089622/a_4850414dd299ba2800b1e1379e132ef2.webp?size=512&animated=true",
     "simulateNitro": false,
     "badges": [],
     "nitroTier": "",
     "giftTier": "",
-    "updatedAt": 1796925580364
+    "joinDate": "2026-11-26T02:07:31.189Z",
+    "updatedAt": 1796940839285
   }
 }
