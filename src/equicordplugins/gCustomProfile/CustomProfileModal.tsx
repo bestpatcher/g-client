@@ -14,7 +14,7 @@ import { Margins } from "@utils/margins";
 import { RenderModalProps, User, UserProfile } from "@vencord/discord-types";
 import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextArea, TextInput, useState, UserStore } from "@webpack/common";
 
-import { badgeIdsFromFlags, BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
+import { badgeIdsFromFlags, BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS, nitroTierFromDuration } from "./badges";
 import { ProfileSource, publishProfile } from "./directory";
 import { EMPTY_PROFILE, settings } from "./settings";
 
@@ -68,8 +68,8 @@ function findUserByUsername(input: string): User | undefined {
     return UserStore.findByTag(trimmed);
 }
 
-// Nitro tier/gift tier and Server Booster have no real client-visible
-// equivalent (duration and guild-specific respectively), so those stay
+// Gift tier and Server Booster have no real client-visible equivalent
+// (gifting history isn't public, boosts are guild-specific), so those stay
 // whatever they were and are left for manual editing in the Edit tab.
 // Banner, bio and accent color live on the full profile (UserProfileStore),
 // not the lightweight User object cached from guild/presence payloads, so
@@ -77,14 +77,15 @@ function findUserByUsername(input: string): User | undefined {
 // could be fetched at all.
 function profileFromUser(user: User, profile?: UserProfile): ProfileSource {
     const banner = profile?.banner ?? user.banner;
+    const hasNitro = (user.premiumType ?? 0) > 0;
     return {
         username: user.username,
         displayName: user.globalName ?? "",
         avatarUrl: IconUtils.getUserAvatarURL(user, true, 512),
         bannerUrl: banner ? IconUtils.getUserBannerURL({ id: user.id, banner, canAnimate: true, size: 512 }) : "",
-        simulateNitro: (user.premiumType ?? 0) > 0,
+        simulateNitro: hasNitro,
         badges: badgeIdsFromFlags(user.publicFlags),
-        nitroTier: "",
+        nitroTier: nitroTierFromDuration(profile?.premiumSince, hasNitro),
         giftTier: "",
         joinDate: user.createdAt.toISOString(),
         bio: profile?.bio ?? "",

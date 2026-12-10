@@ -61,6 +61,22 @@ export const NITRO_TIERS: BadgeDef[] = [
     { id: "opal", name: "Opal (6+ years)", color: "#c58df0", url: TIER_ICON("opal"), displayName: "Nitro Opal", infoLabel: subscriberSince(84) }
 ];
 
+// Same cutoffs used for subscriberSince above, in the order NITRO_TIERS
+// defines them. Lets us work out a real account's tier from how long
+// they've actually been subscribed instead of leaving it unset.
+const NITRO_TIER_MONTHS: Array<[id: string, months: number]> = [
+    ["opal", 84], ["ruby", 60], ["emerald", 36], ["diamond", 24],
+    ["platinum", 12], ["gold", 6], ["silver", 3], ["bronze", 1], ["starter", 0]
+];
+
+export function nitroTierFromDuration(premiumSince: Date | null | undefined, hasNitro: boolean): string {
+    if (!hasNitro) return "";
+    if (!premiumSince) return "starter";
+    const months = (Date.now() - premiumSince.getTime()) / (1000 * 60 * 60 * 24 * 30);
+    const tier = NITRO_TIER_MONTHS.find(([, min]) => months >= min);
+    return tier ? tier[0] : "starter";
+}
+
 // Real Discord UserFlags bits that map onto one of our own catalog ids.
 // Server Booster has no such bit (it's guild-specific, not account-wide) so
 // it's left out here and stays a manual toggle in the Edit tab.
