@@ -16,7 +16,7 @@ export interface BadgeDef {
     infoLabel?: string;
 }
 
-const BADGE_ICON = (hash: string) => `https://cdn.discordapp.com/badge-icons/${hash}.png`;
+export const BADGE_ICON = (hash: string) => `https://cdn.discordapp.com/badge-icons/${hash}.png`;
 // Not on Discord's own CDN under a stable hash; mirrored by a third-party
 // profile-spoofing tool whose whole purpose is faithfully copying these.
 // Unverified against the real client, confirm visually once shipped.
@@ -60,44 +60,6 @@ export const NITRO_TIERS: BadgeDef[] = [
     { id: "ruby", name: "Ruby (5 years)", color: "#e0245e", url: TIER_ICON("ruby"), displayName: "Nitro Ruby", infoLabel: subscriberSince(60) },
     { id: "opal", name: "Opal (6+ years)", color: "#c58df0", url: TIER_ICON("opal"), displayName: "Nitro Opal", infoLabel: subscriberSince(84) }
 ];
-
-// Same cutoffs used for subscriberSince above, in the order NITRO_TIERS
-// defines them. Lets us work out a real account's tier from how long
-// they've actually been subscribed instead of leaving it unset.
-const NITRO_TIER_MONTHS: Array<[id: string, months: number]> = [
-    ["opal", 84], ["ruby", 60], ["emerald", 36], ["diamond", 24],
-    ["platinum", 12], ["gold", 6], ["silver", 3], ["bronze", 1], ["starter", 0]
-];
-
-export function nitroTierFromDuration(premiumSince: Date | null | undefined, hasNitro: boolean): string {
-    if (!hasNitro) return "";
-    if (!premiumSince) return "starter";
-    const months = (Date.now() - premiumSince.getTime()) / (1000 * 60 * 60 * 24 * 30);
-    const tier = NITRO_TIER_MONTHS.find(([, min]) => months >= min);
-    return tier ? tier[0] : "starter";
-}
-
-// Real Discord UserFlags bits that map onto one of our own catalog ids.
-// Server Booster has no such bit (it's guild-specific, not account-wide) so
-// it's left out here and stays a manual toggle in the Edit tab.
-const FLAG_BADGE_IDS: Array<[flag: number, id: string]> = [
-    [1 << 0, "staff"],
-    [1 << 1, "partner"],
-    [1 << 2, "hypesquad-events"],
-    [1 << 3, "bug-hunter-1"],
-    [1 << 6, "hypesquad-bravery"],
-    [1 << 7, "hypesquad-brilliance"],
-    [1 << 8, "hypesquad-balance"],
-    [1 << 9, "early-supporter"],
-    [1 << 14, "bug-hunter-2"],
-    [1 << 17, "verified-dev"],
-    [1 << 18, "mod-alumni"],
-    [1 << 22, "active-dev"]
-];
-
-export function badgeIdsFromFlags(flags: number): string[] {
-    return FLAG_BADGE_IDS.filter(([flag]) => (flags & flag) !== 0).map(([, id]) => id);
-}
 
 export const GIFT_TIERS: BadgeDef[] = [
     { id: "patron", name: "Patron", color: "#5865f2", url: BADGE_ICON("ac305d1b9481f312ce4419e7f8296558") },

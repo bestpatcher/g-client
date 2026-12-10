@@ -15,7 +15,7 @@ import { User, UserProfile, UserProfileBase } from "@vencord/discord-types";
 import { findStoreLazy } from "@webpack";
 import { closeModal, IconUtils, openModal, SnowflakeUtils, UserProfileStore, UserStore } from "@webpack/common";
 
-import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
+import { BADGE_CATALOG, BADGE_ICON, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { CustomProfileModal } from "./CustomProfileModal";
 import { getRemoteProfile, ProfileSource, startDirectorySync, stopDirectorySync } from "./directory";
 import { settings } from "./settings";
@@ -217,10 +217,29 @@ function makeBadge(def: BadgeDef, hasBadge: (source: ProfileSource) => boolean):
     return { ...base, component: () => <GemIcon name={def.name} color={def.color} /> };
 }
 
+// Copy Profile's badges, rendered through the real icon hash copied from the
+// source account rather than our own catalog, so Nitro (and anything else
+// Discord redesigns) shows exactly as it does on the real account instead of
+// whatever our guess currently looks like.
+const copiedBadges: ProfileBadge = {
+    id: "gcustomprofile-copied",
+    position: BadgePosition.START,
+    shouldShow: ({ userId }) => !!resolveOverride(userId)?.rawBadges.length,
+    getBadges: ({ userId }) => {
+        const rawBadges = resolveOverride(userId)?.rawBadges ?? [];
+        return rawBadges.map((b, i) => ({
+            id: `gcustomprofile-copied-${i}`,
+            description: b.description,
+            iconSrc: BADGE_ICON(b.icon)
+        }));
+    }
+};
+
 const registeredBadges = [
     ...BADGE_CATALOG.map(def => makeBadge(def, s => s.badges.includes(def.id))),
     ...NITRO_TIERS.map(def => makeBadge(def, s => s.nitroTier === def.id)),
-    ...GIFT_TIERS.map(def => makeBadge(def, s => s.giftTier === def.id))
+    ...GIFT_TIERS.map(def => makeBadge(def, s => s.giftTier === def.id)),
+    copiedBadges
 ];
 
 function openCustomProfileModal() {

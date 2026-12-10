@@ -20,7 +20,8 @@ export const EMPTY_PROFILE: ProfileSource = {
     giftTier: "",
     joinDate: "",
     bio: "",
-    accentColor: ""
+    accentColor: "",
+    rawBadges: []
 };
 
 // Keyed by Discord user ID, since this client gets signed into more than one
