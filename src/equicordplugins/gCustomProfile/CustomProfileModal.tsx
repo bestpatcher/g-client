@@ -104,7 +104,7 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
     // in a fresh Proxy on every access, which was the actual cause of
     // keystrokes not sticking. Settings are still the source of truth; this
     // just reads them once on open and writes back out on every change.
-    const [profile, setProfile] = useState<ProfileSource>(() => settings.plain.profiles[currentId] ?? EMPTY_PROFILE);
+    const [profile, setProfile] = useState<ProfileSource>(() => ({ ...EMPTY_PROFILE, ...settings.plain.profiles[currentId] }));
     const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate, bio, accentColor } = profile;
 
     const [tab, setTab] = useState<"edit" | "copy">("edit");

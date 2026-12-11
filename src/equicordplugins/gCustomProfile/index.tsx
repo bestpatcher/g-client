@@ -18,7 +18,7 @@ import { closeModal, IconUtils, openModal, SnowflakeUtils, UserProfileStore, Use
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { CustomProfileModal } from "./CustomProfileModal";
 import { getRemoteProfile, ProfileSource, startDirectorySync, stopDirectorySync } from "./directory";
-import { settings } from "./settings";
+import { EMPTY_PROFILE, settings } from "./settings";
 
 // Switch Accounts reads its rows from here, not from UserStore: it has to know
 // about accounts the current session was never signed into, so it keeps its
@@ -48,8 +48,12 @@ function isSelf(id: string | undefined) {
 // else's settings.
 function resolveOverride(userId: string | undefined): ProfileSource | undefined {
     if (!userId) return undefined;
-    if (isSelf(userId) && isAllowed()) return settings.store.profiles[userId];
-    return getRemoteProfile(userId);
+    const raw = isSelf(userId) && isAllowed() ? settings.store.profiles[userId] : getRemoteProfile(userId);
+    // Profiles saved (locally or to the directory) before a field like
+    // rawBadges existed won't have it at all, and reading .length off a
+    // missing field crashes the renderer on every profile view that hits
+    // one, not just the stale one, since this runs for every profile open.
+    return raw ? { ...EMPTY_PROFILE, ...raw } : undefined;
 }
 
 function overrideUser(user: User): User {
