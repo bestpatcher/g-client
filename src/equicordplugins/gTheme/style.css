@@ -64,3 +64,11 @@ body:has([data-settings-sidebar-item]) {
 body:has([data-gdev]) [data-settings-sidebar-item] {
     --vc-gtheme-color: #fff !important;
 }
+
+/* The call view paints background: var(--black) directly, a literal value
+   no theme variable override touches, so it stays solid black no matter
+   what the rest of the client looks like.
+   [--callContainer] is resolved at runtime by setStyleClassNames in index.tsx. */
+[--callContainer] {
+    background: transparent !important;
+}
