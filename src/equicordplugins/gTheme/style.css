@@ -67,8 +67,11 @@ body:has([data-gdev]) [data-settings-sidebar-item] {
 
 /* The call view paints background: var(--black) directly, a literal value
    no theme variable override touches, so it stays solid black no matter
-   what the rest of the client looks like.
-   [--callContainer] is resolved at runtime by setStyleClassNames in index.tsx. */
-[--callContainer] {
+   what the rest of the client looks like. Two separate elements do this,
+   the outer call container and the inner grid root, so both need it.
+   [--callContainer] and [--callRoot] are resolved at runtime by
+   setStyleClassNames in index.tsx. */
+[--callContainer],
+[--callRoot] {
     background: transparent !important;
 }
