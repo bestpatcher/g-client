@@ -64,3 +64,10 @@ body:has([data-settings-sidebar-item]) {
 body:has([data-gdev]) [data-settings-sidebar-item] {
     --vc-gtheme-color: #fff !important;
 }
+
+/* Each call tile paints its own solid fill, so it stays opaque even under a
+   transparent theme. data-selenium-video-tile is Discord's own stable test
+   hook for the tile wrapper, not a mangled class. */
+div[data-selenium-video-tile] {
+    background: transparent !important;
+}
