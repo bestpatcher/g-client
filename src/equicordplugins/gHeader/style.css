@@ -19,44 +19,32 @@
     animation: vc-gheader-glow-cycle 6s ease-in-out infinite;
 }
 
-[data-gheader] *:not(svg, path) {
-    animation: vc-gheader-glow-cycle 6s ease-in-out infinite;
-}
-
-[data-gheader] *:not(:has(*)):not(:empty) {
-    font-size: 0;
-    text-shadow: none;
-}
-
-[data-gheader] *:not(:has(*)):not(:empty)::after {
-    content: "Private Client";
-    font-size: 14px;
-    font-weight: 600;
-    animation: vc-gheader-glow-cycle 6s ease-in-out infinite;
-}
-
-[data-gheader][data-gdev] :is(img, canvas, [role="img"]),
-[data-gheader][data-gdev] [style*="background-image"],
-[data-gheader][data-gdev] *:has(> :not(:has(*)):not(:empty)) > *:not(:not(:has(*)):not(:empty)),
-[data-gheader][data-gdev] *:has(+ :not(:has(*)):not(:empty)),
-[data-gheader][data-gdev] *:has(+ *:has(> :not(:has(*)):not(:empty))),
-[data-gheader][data-gdev] svg:has(path[d^="M19.73 4.87"]) {
-    display: none;
-}
-
 .vc-gheader-title.vc-gheader-dev {
     animation: none;
     color: #fff;
     text-shadow: none;
 }
 
-[data-gheader][data-gdev] *:not(svg, path) {
-    animation: none;
-    color: #fff;
+[data-gheader] [data-channel-tab-id] *:not(:has(*)):not(:empty) {
+    font-size: 0 !important; /* Discord's tab text sets its own size, so override it to clear room for the brand label. */
+    text-shadow: none;
 }
 
-[data-gheader][data-gdev] *:not(:has(*)):not(:empty)::after {
+[data-gheader] [data-channel-tab-id] :is(img, svg, canvas, [role="img"]),
+[data-gheader] [data-channel-tab-id] [style*="background-image"] {
+    display: none !important; /* Hide the tab's channel icon and status dots so only the brand label shows. */
+}
+
+[data-gheader] [data-channel-tab-id]::after {
+    content: "Private Client";
+    font-size: 14px;
+    font-weight: 600;
+    animation: vc-gheader-glow-cycle 6s ease-in-out infinite;
+}
+
+[data-gheader][data-gdev] [data-channel-tab-id]::after {
     content: "Developer Build";
     animation: none;
+    color: #fff;
     text-shadow: none;
 }

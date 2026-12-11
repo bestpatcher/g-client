@@ -22,15 +22,6 @@ export const settings = definePluginSettings({
 });
 
 function setTitle(v: string) {
-    // Discord's native tab bar (html class "refresh-title-bar-large") shows
-    // its own tab label in the same spot the OS draws document.title, so
-    // forcing a custom title here doubles up as overlapping text instead of
-    // replacing anything. Leave the title alone when that bar is present.
-    if ([...document.documentElement.classList].some(c => c.startsWith("refresh-title-bar"))) {
-        rootTitle.base = null;
-        return;
-    }
-
     rootTitle.base = v || null;
     flashPageTitle({ messages: 0 })();
 }
