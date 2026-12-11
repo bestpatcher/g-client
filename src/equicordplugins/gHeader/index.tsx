@@ -4,14 +4,20 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import "./style.css";
-
+import { setStyleClassNames } from "@api/Styles";
 import { addSurfacePropsProvider } from "@api/SurfaceClasses";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { EquicordDevs } from "@utils/constants";
 import { getIntlMessage } from "@utils/discord";
 import { useAccess, useLicense } from "@utils/gAccess";
 import definePlugin from "@utils/types";
+import { findCssClassesLazy } from "@webpack";
+
+import style from "./style.css?managed";
+
+// "channelName" alone matches a few modules, "tabButton" is the sibling key that
+// pins it to the window tab bar.
+const tabClasses = findCssClassesLazy("channelName", "tabButton");
 
 let removeProvider = () => { };
 
@@ -22,6 +28,7 @@ export default definePlugin({
     authors: [EquicordDevs.nobody],
     required: true,
     hidden: true,
+    managedStyle: style,
 
     patches: [
         {
@@ -34,6 +41,7 @@ export default definePlugin({
     ],
 
     start() {
+        setStyleClassNames(style, { channelName: tabClasses.channelName });
         removeProvider = addSurfacePropsProvider("headerBar", () => ({ "data-gheader": "true" }));
     },
 

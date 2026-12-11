@@ -25,24 +25,19 @@
     text-shadow: none;
 }
 
-[data-gheader] [data-channel-tab-id] *:not(:has(*)):not(:empty) {
-    font-size: 0 !important; /* Discord's tab text sets its own size, so override it to clear room for the brand label. */
-    text-shadow: none;
+[data-gheader] [data-channel-tab-id] [--channelName] {
+    font-size: 0 !important; /* The tab's channel name carries its own size, so zero it to swap in the brand label. */
+    white-space: nowrap;
 }
 
-[data-gheader] [data-channel-tab-id] :is(img, svg, canvas, [role="img"]),
-[data-gheader] [data-channel-tab-id] [style*="background-image"] {
-    display: none !important; /* Hide the tab's channel icon and status dots so only the brand label shows. */
-}
-
-[data-gheader] [data-channel-tab-id]::after {
+[data-gheader] [data-channel-tab-id] [--channelName]::after {
     content: "Private Client";
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     animation: vc-gheader-glow-cycle 6s ease-in-out infinite;
 }
 
-[data-gheader][data-gdev] [data-channel-tab-id]::after {
+[data-gheader][data-gdev] [data-channel-tab-id] [--channelName]::after {
     content: "Developer Build";
     animation: none;
     color: #fff;
