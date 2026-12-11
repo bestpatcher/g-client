@@ -1,14 +1,14 @@
 {
   "281767002740359169": {
-    "username": "",
-    "displayName": "",
-    "avatarUrl": "",
-    "bannerUrl": "",
-    "simulateNitro": false,
+    "username": "xanpills",
+    "displayName": "free my camp",
+    "avatarUrl": "https://cdn.discordapp.com/avatars/1313633542084755579/3a65a4f778faf57d79f9998b10ae8fbc.webp?size=512",
+    "bannerUrl": "https://cdn.discordapp.com/banners/1313633542084755579/3ba706b68a51730a60084bb97384be28.png?size=512",
+    "simulateNitro": true,
     "badges": [],
     "nitroTier": "",
     "giftTier": "",
-    "joinDate": "",
-    "updatedAt": 1796941351772
+    "joinDate": "2024-12-03T22:30:42.564Z",
+    "updatedAt": 1796968873945
   }
 }
