@@ -1,0 +1,16 @@
+.vc-gencrypt-on [id^="message-content-"] {
+    position: relative;
+    color: transparent !important; /* Keep the real text's layout but hide its glyphs so the capture only sees the label. */
+}
+
+.vc-gencrypt-on [id^="message-content-"] :is(img, video, canvas, svg, [style*="background-image"]) {
+    visibility: hidden !important; /* Emojis and inline media would leak through the mask otherwise. */
+}
+
+.vc-gencrypt-on [id^="message-content-"]::after {
+    content: "$GMT";
+    position: absolute;
+    inset: 0 auto auto 0;
+    color: var(--text-default, var(--text-normal));
+    font-weight: 500;
+}

@@ -7,6 +7,7 @@
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import GCustomProfile from "@equicordplugins/gCustomProfile";
+import GEncrypt, { settings as encryptSettings } from "@equicordplugins/gEncrypt";
 import { EquicordDevs } from "@utils/constants";
 import { isAllowed } from "@utils/gAccess";
 import definePlugin, { OptionType } from "@utils/types";
@@ -59,6 +60,7 @@ async function setNvidiaProof(enabled: boolean) {
 
 const ShieldMenu = ErrorBoundary.wrap(() => {
     const { enabled, nvidiaProof, friendCount, messageCount } = settings.use(["enabled", "nvidiaProof", "friendCount", "messageCount"]);
+    const { enabled: encryptEnabled } = encryptSettings.use(["enabled"]);
     if (!isAllowed()) return null;
     const friendCountValue = friendCount ?? 0;
     const messageCountValue = messageCount ?? 0;
@@ -76,6 +78,12 @@ const ShieldMenu = ErrorBoundary.wrap(() => {
                 label="Nvidia Proof"
                 checked={nvidiaProof}
                 action={() => setNvidiaProof(!nvidiaProof)}
+            />
+            <Menu.MenuCheckboxItem
+                id="vc-gstreamproof-encrypt"
+                label="Encrypted Messages"
+                checked={encryptEnabled}
+                action={() => GEncrypt.setEnabled(!encryptEnabled)}
             />
             <Menu.MenuControlItem
                 id="vc-gstreamproof-friendcount"
