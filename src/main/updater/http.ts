@@ -40,9 +40,32 @@ async function githubGet<T = any>(endpoint: string) {
     });
 }
 
-async function listUpdates() {
-    const data = await githubGet(`/compare/${gitHash}...HEAD`);
+// Not /releases/latest: the real build is tagged v2 and published as a
+// pre-release, so that endpoint skips it and resolves to the separate
+// "retired" release instead, overwriting a working install with its dummy
+// asar.
+async function getLatestRelease() {
+    return githubGet("/releases/tags/v2");
+}
 
+// build-g.yml puts the exact commit it built from in the release notes
+// ("G client build <hash>"), since the v2 tag's own target commit never
+// moves once the release exists, only its uploaded asset does. Comparing
+// against that commit instead of raw HEAD matters because HEAD advances on
+// every commit to the repo, including ones that never touch src/** (the
+// synced profile directory's own auto-commits), so comparing against HEAD
+// flagged an update as available forever even when the build hadn't
+// changed at all.
+function parseReleaseHash(body: string | null | undefined): string | null {
+    return /G client build ([0-9a-f]{40})/.exec(body ?? "")?.[1] ?? null;
+}
+
+async function listUpdates() {
+    const release = await getLatestRelease();
+    const releaseHash = parseReleaseHash(release.body);
+    if (!releaseHash || releaseHash === gitHash) return [];
+
+    const data = await githubGet(`/compare/${gitHash}...${releaseHash}`);
     return data.commits.map((c: any) => ({
         hash: c.sha,
         author: c.author?.login ?? c.commit?.author?.name ?? "Unknown Author",
@@ -51,16 +74,11 @@ async function listUpdates() {
 }
 
 async function fetchUpdate() {
-    const { ahead_by } = await githubGet(`/compare/${gitHash}...HEAD`);
-    if (!ahead_by)
-        return false;
+    const release = await getLatestRelease();
+    const releaseHash = parseReleaseHash(release.body);
+    if (!releaseHash || releaseHash === gitHash) return false;
 
-    // Not /releases/latest: the real build is tagged v2 and published as a
-    // pre-release, so that endpoint skips it and resolves to the separate
-    // "retired" release instead, overwriting a working install with its
-    // dummy asar.
-    const data = await githubGet("/releases/tags/v2");
-    const asset = data.assets.find(a => a.name === ASAR_FILE);
+    const asset = release.assets.find(a => a.name === ASAR_FILE);
     PendingUpdate = asset.browser_download_url;
 
     return true;
