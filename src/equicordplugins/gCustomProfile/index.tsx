@@ -273,6 +273,35 @@ export default definePlugin({
     hidden: true,
     settings,
 
+    // Discord discards a profile's theme colors unless it considers the account
+    // themeable (Nitro), so a copied theme never paints on its own. Mark our
+    // overridden profiles as themeable and feed the copied colors into the preview.
+    patches: [
+        {
+            find: "}getPreviewThemeColors(",
+            replacement: [
+                {
+                    match: /(}getPreviewThemeColors\(.+?)this\.themeColors/,
+                    replace: "$1$self.themeColorsHook(this)",
+                    noWarn: true
+                },
+                {
+                    match: /(?<=canEditThemes\(\){return )/,
+                    replace: "$self.hasOverrideTheme(this)||"
+                }
+            ]
+        }
+    ],
+
+    themeColorsHook(profile: { userId?: string; themeColors?: number[]; }) {
+        const source = resolveOverride(profile?.userId);
+        return source?.themeColors.length ? source.themeColors : profile?.themeColors;
+    },
+
+    hasOverrideTheme(profile: { userId?: string; }) {
+        return !!resolveOverride(profile?.userId)?.themeColors.length;
+    },
+
     openModal: openCustomProfileModal,
 
     start() {
