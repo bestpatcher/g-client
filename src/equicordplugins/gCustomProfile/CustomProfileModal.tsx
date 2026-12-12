@@ -15,7 +15,7 @@ import { RenderModalProps, User, UserProfile } from "@vencord/discord-types";
 import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextArea, TextInput, useState, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
-import { ProfileSource, publishProfile } from "./directory";
+import { getRemoteProfile, ProfileSource, publishProfile } from "./directory";
 import { EMPTY_PROFILE, settings } from "./settings";
 
 // Publishes the current account's fields so other $G/Private clients can see
@@ -105,7 +105,7 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
     // in a fresh Proxy on every access, which was the actual cause of
     // keystrokes not sticking. Settings are still the source of truth; this
     // just reads them once on open and writes back out on every change.
-    const [profile, setProfile] = useState<ProfileSource>(() => ({ ...EMPTY_PROFILE, ...settings.plain.profiles[currentId] }));
+    const [profile, setProfile] = useState<ProfileSource>(() => ({ ...EMPTY_PROFILE, ...(settings.plain.profiles[currentId] ?? getRemoteProfile(currentId)) }));
     const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate, bio, accentColor } = profile;
 
     const [tab, setTab] = useState<"edit" | "copy">("edit");

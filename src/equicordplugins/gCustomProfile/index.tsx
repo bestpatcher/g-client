@@ -48,7 +48,11 @@ function isSelf(id: string | undefined) {
 // else's settings.
 function resolveOverride(userId: string | undefined): ProfileSource | undefined {
     if (!userId) return undefined;
-    const raw = isSelf(userId) && isAllowed() ? settings.store.profiles[userId] : getRemoteProfile(userId);
+    // Own edits live in local settings for instant preview, but fall back to the
+    // published directory copy so a copied profile survives a reinstall that wipes
+    // local settings.
+    const local = isSelf(userId) && isAllowed() ? settings.store.profiles[userId] : undefined;
+    const raw = local ?? getRemoteProfile(userId);
     // Profiles saved (locally or to the directory) before a field like
     // rawBadges existed won't have it at all, and reading .length off a
     // missing field crashes the renderer on every profile view that hits
@@ -76,6 +80,9 @@ function overrideUser(user: User): User {
                 if (prop === "displayNameStyles") {
                     return source.simulateNitro ? { colors: [0xff4fd8, 0x3a5fff], effect_id: 0, font_id: 0 } : null;
                 }
+                // A copied theme only paints if Discord thinks this user can use
+                // premium profile customization, so report Nitro when the copy has one.
+                if (prop === "premiumType" && (source.simulateNitro || source.themeColors.length)) return 2;
                 if (prop === "createdAt" && source.joinDate) return new Date(source.joinDate);
             }
             return Reflect.get(target, prop, target);
@@ -124,7 +131,7 @@ function overrideProfile<T extends UserProfileBase>(userId: string | undefined, 
         icon: b.icon
     })) as T["badges"];
     // Drop the real Nitro section unless the copy is meant to show one.
-    (patch as Partial<UserProfile>).premiumType = source.simulateNitro ? 2 : 0;
+    (patch as Partial<UserProfile>).premiumType = source.simulateNitro || source.themeColors.length ? 2 : 0;
     return { ...profile, ...patch };
 }
 
