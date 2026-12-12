@@ -73,8 +73,8 @@ function overrideUser(user: User): User {
                 // is a banner to render at all; IconUtils.getUserBannerURL
                 // below is what actually turns it into the real URL.
                 if (prop === "banner" && source.bannerUrl) return "gclient-custom-profile";
-                if (prop === "displayNameStyles" && source.simulateNitro) {
-                    return { colors: [0xff4fd8, 0x3a5fff], effect_id: 0, font_id: 0 };
+                if (prop === "displayNameStyles") {
+                    return source.simulateNitro ? { colors: [0xff4fd8, 0x3a5fff], effect_id: 0, font_id: 0 } : null;
                 }
                 if (prop === "createdAt" && source.joinDate) return new Date(source.joinDate);
             }
@@ -115,14 +115,15 @@ function overrideProfile<T extends UserProfileBase>(userId: string | undefined, 
     if (source.bannerUrl) patch.banner = "gclient-custom-profile" as T["banner"];
     if (source.accentColor) patch.accentColor = parseInt(source.accentColor.replace("#", ""), 16) as T["accentColor"];
     if (source.bio) patch.bio = source.bio as T["bio"];
-    if (source.rawBadges.length) {
-        patch.badges = source.rawBadges.map((b, i) => ({
-            id: `gcustomprofile-${i}`,
-            description: b.description,
-            icon: b.icon
-        })) as T["badges"];
-    }
-    if (!Object.keys(patch).length) return profile;
+    // Replace the badge row outright, even when the copied account had none, so
+    // the real account's own badges (Nitro included) never leak through a copy.
+    patch.badges = source.rawBadges.map((b, i) => ({
+        id: `gcustomprofile-${i}`,
+        description: b.description,
+        icon: b.icon
+    })) as T["badges"];
+    // Drop the real Nitro section unless the copy is meant to show one.
+    (patch as Partial<UserProfile>).premiumType = source.simulateNitro ? 2 : 0;
     return { ...profile, ...patch };
 }
 
