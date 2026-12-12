@@ -13,7 +13,7 @@ import { Logger } from "@utils/Logger";
 // ALLOWED (dev) array, re-checked live against GitHub on every write.
 const API_BASE = "https://gmt-license-api-1.onrender.com";
 const PROFILE_TOKEN = "-D6TkPZzFZMdCuXOMSXdqgFPjUWMukRQ";
-const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+const REFRESH_INTERVAL_MS = 60 * 1000;
 
 const logger = new Logger("GCustomProfile");
 
@@ -46,9 +46,16 @@ export interface ProfileSource {
 let directory: Record<string, ProfileSource> = {};
 let intervalId: number | undefined;
 let abortController: AbortController | undefined;
+let onRefresh: (() => void) | undefined;
 
 export function getRemoteProfile(userId: string): ProfileSource | undefined {
     return directory[userId];
+}
+
+// Lets the plugin nudge Discord to re-render profiles once fresh directory data
+// lands, so a profile viewed before the sync finished still gets its override.
+export function setOnRefresh(cb: () => void) {
+    onRefresh = cb;
 }
 
 export async function refreshDirectory() {
@@ -59,7 +66,10 @@ export async function refreshDirectory() {
         const res = await fetch(`${API_BASE}/v1/gclient/profiles`, { signal: abortController.signal });
         if (!res.ok) return;
         const data = await res.json();
-        if (data?.ok) directory = data.profiles ?? {};
+        if (data?.ok) {
+            directory = data.profiles ?? {};
+            onRefresh?.();
+        }
     } catch (e) {
         logger.warn("Failed to refresh Custom Profile directory", e);
     }

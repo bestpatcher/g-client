@@ -17,7 +17,7 @@ import { closeModal, IconUtils, openModal, SnowflakeUtils, UserProfileStore, Use
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { CustomProfileModal } from "./CustomProfileModal";
-import { getRemoteProfile, ProfileSource, startDirectorySync, stopDirectorySync } from "./directory";
+import { getRemoteProfile, ProfileSource, setOnRefresh, startDirectorySync, stopDirectorySync } from "./directory";
 import { EMPTY_PROFILE, settings } from "./settings";
 
 // Switch Accounts reads its rows from here, not from UserStore: it has to know
@@ -48,11 +48,12 @@ function isSelf(id: string | undefined) {
 // else's settings.
 function resolveOverride(userId: string | undefined): ProfileSource | undefined {
     if (!userId) return undefined;
-    // Own edits live in local settings for instant preview, but fall back to the
-    // published directory copy so a copied profile survives a reinstall that wipes
-    // local settings.
-    const local = isSelf(userId) && isAllowed() ? settings.store.profiles[userId] : undefined;
-    const raw = local ?? getRemoteProfile(userId);
+    // A local spoof applied onto this person (dev-only, never published) wins first,
+    // then this account's own edits (which fall back to the published directory copy
+    // so they survive a reinstall), then whatever the directory has for anyone else.
+    const localTarget = isAllowed() ? settings.store.localOverrides[userId] : undefined;
+    const localSelf = isSelf(userId) && isAllowed() ? settings.store.profiles[userId] : undefined;
+    const raw = localTarget ?? localSelf ?? getRemoteProfile(userId);
     // Profiles saved (locally or to the directory) before a field like
     // rawBadges existed won't have it at all, and reading .length off a
     // missing field crashes the renderer on every profile view that hits
@@ -307,6 +308,10 @@ export default definePlugin({
     start() {
         applyOverrides();
         registeredBadges.forEach(b => addProfileBadge(b));
+        setOnRefresh(() => {
+            UserStore.emitChange();
+            UserProfileStore.emitChange();
+        });
         startDirectorySync();
     },
 

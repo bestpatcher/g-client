@@ -9,10 +9,10 @@ import { Flex } from "@components/Flex";
 import { Heading } from "@components/Heading";
 import { debounce } from "@shared/debounce";
 import { fetchUserProfile } from "@utils/discord";
-import { identity } from "@utils/misc";
+import { classes, identity } from "@utils/misc";
 import { Margins } from "@utils/margins";
 import { RenderModalProps, User, UserProfile } from "@vencord/discord-types";
-import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextArea, TextInput, useState, UserStore } from "@webpack/common";
+import { Checkbox, IconUtils, Modal, Select, showToast, TabBar, TextArea, TextInput, useState, UserProfileStore, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { getRemoteProfile, ProfileSource, publishProfile } from "./directory";
@@ -110,6 +110,8 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
 
     const [tab, setTab] = useState<"edit" | "copy">("edit");
     const [copyInput, setCopyInput] = useState("");
+    const [sourceInput, setSourceInput] = useState("");
+    const [targetInput, setTargetInput] = useState("");
 
     const update = (patch: Partial<ProfileSource>) => {
         const next = { ...profile, ...patch };
@@ -135,6 +137,29 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
         setCopyInput("");
         setTab("edit");
         showToast({ text: `Copied ${target.username}'s profile.`, variant: "success" });
+    };
+
+    const handleApplyOnto = async () => {
+        const source = findUserByUsername(sourceInput);
+        const target = findUserByUsername(targetInput);
+        if (!source || !target) {
+            showToast({ text: "Couldn't find one of those usernames. Both need to share a server or DM with you.", variant: "critical" });
+            return;
+        }
+        const sourceProfile = await fetchUserProfile(source.id).catch(() => undefined);
+        settings.store.localOverrides = { ...settings.store.localOverrides, [target.id]: profileFromUser(source, sourceProfile) };
+        UserStore.emitChange();
+        UserProfileStore.emitChange();
+        setSourceInput("");
+        setTargetInput("");
+        showToast({ text: `${target.username} now shows as ${source.username}, only to you.`, variant: "success" });
+    };
+
+    const clearAppliedProfiles = () => {
+        settings.store.localOverrides = {};
+        UserStore.emitChange();
+        UserProfileStore.emitChange();
+        showToast({ text: "Cleared every profile you applied onto others.", variant: "success" });
     };
 
     return (
@@ -172,6 +197,28 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                     <Button variant="primary" onClick={handleCopy} disabled={!copyInput.trim()}>
                         Copy their profile onto mine
                     </Button>
+
+                    <Heading tag="h5" className={classes(Margins.top16, Margins.bottom8)}>Apply onto someone else (only you see this)</Heading>
+                    <Field
+                        label="Whose profile to copy"
+                        placeholder="Source username, e.g. ghost"
+                        value={sourceInput}
+                        onChange={setSourceInput}
+                    />
+                    <Field
+                        label="Put it onto"
+                        placeholder="Target username, e.g. yourfriend"
+                        value={targetInput}
+                        onChange={setTargetInput}
+                    />
+                    <Flex>
+                        <Button variant="primary" onClick={handleApplyOnto} disabled={!sourceInput.trim() || !targetInput.trim()}>
+                            Apply
+                        </Button>
+                        <Button variant="secondary" onClick={clearAppliedProfiles}>
+                            Clear all
+                        </Button>
+                    </Flex>
                 </>
             ) : (
                 <>
