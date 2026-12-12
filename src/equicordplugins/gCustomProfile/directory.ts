@@ -33,6 +33,8 @@ export interface ProfileSource {
     accentColor: string;
     /** Profile theme as [primary, secondary] ints. Empty means no override. */
     themeColors: number[];
+    /** Id that "Copy User ID" copies for this profile. Empty means the real id. */
+    fakeUserId: string;
     /**
      * Real badge icons copied byte for byte from a profile fetched via Copy
      * Profile. Not editable in the Edit tab: Discord's own badge art

@@ -93,6 +93,7 @@ function profileFromUser(user: User, profile?: UserProfile): ProfileSource {
         bio: profile?.bio ?? "",
         accentColor: profile?.accentColor != null ? `#${profile.accentColor.toString(16).padStart(6, "0")}` : "",
         themeColors: (profile as { themeColors?: number[]; } | undefined)?.themeColors?.slice(0, 2) ?? [],
+        fakeUserId: user.id,
         rawBadges: profile?.badges?.map(b => ({ icon: b.icon, description: b.description })) ?? []
     };
 }
@@ -106,7 +107,7 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
     // keystrokes not sticking. Settings are still the source of truth; this
     // just reads them once on open and writes back out on every change.
     const [profile, setProfile] = useState<ProfileSource>(() => ({ ...EMPTY_PROFILE, ...(settings.plain.profiles[currentId] ?? getRemoteProfile(currentId)) }));
-    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate, bio, accentColor } = profile;
+    const { username, displayName, avatarUrl, bannerUrl, simulateNitro, badges, nitroTier, giftTier, joinDate, bio, accentColor, fakeUserId } = profile;
 
     const [tab, setTab] = useState<"edit" | "copy">("edit");
     const [copyInput, setCopyInput] = useState("");
@@ -228,6 +229,7 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                     <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => update({ bannerUrl: v })} />
                     <Field label="Accent color" placeholder="Leave blank to use your real accent color, e.g. #5865f2" value={accentColor} onChange={v => update({ accentColor: v })} />
                     <Field label="Member since" placeholder="Leave blank to use your real account creation date" value={joinDate} onChange={v => update({ joinDate: v })} />
+                    <Field label="Copied user ID" placeholder="What Copy User ID should copy, blank for your real id" value={fakeUserId} onChange={v => update({ fakeUserId: v })} />
 
                     <div className={Margins.bottom16}>
                         <Heading tag="h5" className={Margins.bottom8}>Bio</Heading>

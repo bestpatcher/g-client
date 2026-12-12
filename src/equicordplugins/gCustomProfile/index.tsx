@@ -7,13 +7,15 @@
 import "./style.css";
 
 import { addProfileBadge, BadgePosition, ProfileBadge, removeProfileBadge } from "@api/Badges";
+import { findGroupChildrenByChildId } from "@api/ContextMenu";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { copyToClipboard } from "@utils/clipboard";
 import { EquicordDevs } from "@utils/constants";
 import { isAllowed } from "@utils/gAccess";
 import definePlugin from "@utils/types";
 import { User, UserProfile, UserProfileBase } from "@vencord/discord-types";
 import { findStoreLazy } from "@webpack";
-import { closeModal, IconUtils, openModal, SnowflakeUtils, UserProfileStore, UserStore } from "@webpack/common";
+import { closeModal, IconUtils, Menu, openModal, SnowflakeUtils, UserProfileStore, UserStore } from "@webpack/common";
 
 import { BADGE_CATALOG, BadgeDef, GIFT_TIERS, NITRO_TIERS } from "./badges";
 import { CustomProfileModal } from "./CustomProfileModal";
@@ -177,13 +179,13 @@ function applyOverrides() {
 
     // "Member since" on the profile popout is computed straight from the id's
     // snowflake timestamp, not from user.createdAt, so that getter override
-    // alone never reached it. Keyed on the snowflake string itself rather
-    // than a user object, so this only ever special-cases our own real id.
+    // alone never reached it. Keyed on the snowflake string, so it fakes the
+    // join date for our own copies and for profiles applied onto other people.
     realExtractTimestamp = SnowflakeUtils.extractTimestamp.bind(SnowflakeUtils);
     SnowflakeUtils.extractTimestamp = (snowflake: string) => {
         const real = realExtractTimestamp!(snowflake);
-        if (!isSelf(snowflake) || !isAllowed()) return real;
-        const joinDate = settings.store.profiles[snowflake]?.joinDate;
+        if (!isAllowed()) return real;
+        const joinDate = resolveOverride(snowflake)?.joinDate;
         return joinDate ? new Date(joinDate).getTime() : real;
     };
 }
@@ -257,6 +259,31 @@ const registeredBadges = [
     ...GIFT_TIERS.map(def => makeBadge(def, s => s.giftTier === def.id))
 ];
 
+// Make "Copy User ID" copy the spoofed id for any profile we override. The child
+// id is "devmode-copy-id" or "devmode-copy-id-<id>" depending on the menu, so
+// match on the prefix.
+function patchCopyUserId(children: Array<React.ReactElement | null>, userId: string | undefined) {
+    const fake = resolveOverride(userId)?.fakeUserId;
+    if (!fake) return;
+
+    const group = findGroupChildrenByChildId("devmode-copy-id", children, true);
+    if (!group) return;
+
+    const index = group.findIndex(c => typeof c?.props?.id === "string" && c.props.id.startsWith("devmode-copy-id"));
+    if (index < 0) return;
+
+    const original = group[index];
+    if (!original) return;
+    group[index] = (
+        <Menu.MenuItem
+            id={original.props.id}
+            label={original.props.label}
+            icon={original.props.icon}
+            action={() => copyToClipboard(fake)}
+        />
+    );
+}
+
 function openCustomProfileModal() {
     if (!isAllowed()) return;
     const key = openModal(modalProps => (
@@ -304,6 +331,12 @@ export default definePlugin({
     },
 
     openModal: openCustomProfileModal,
+
+    contextMenus: {
+        "user-context"(children, props: { user?: User; }) { patchCopyUserId(children, props?.user?.id); },
+        "user-profile-actions"(children, props: { user?: User; }) { patchCopyUserId(children, props?.user?.id); },
+        "user-profile-overflow-menu"(children, props: { user?: User; }) { patchCopyUserId(children, props?.user?.id); }
+    },
 
     start() {
         applyOverrides();

@@ -22,6 +22,7 @@ export const EMPTY_PROFILE: ProfileSource = {
     bio: "",
     accentColor: "",
     themeColors: [],
+    fakeUserId: "",
     rawBadges: []
 };
 
