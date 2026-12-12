@@ -48,6 +48,12 @@ function isSelf(id: string | undefined) {
 // profile (including how OTHER $G/Private clients see mine) comes from the
 // synced directory, since this client has no way to locally edit anyone
 // else's settings.
+function hasAnyOverride(p: ProfileSource): boolean {
+    return !!(p.username || p.displayName || p.avatarUrl || p.bannerUrl || p.simulateNitro
+        || p.badges.length || p.nitroTier || p.giftTier || p.joinDate || p.bio
+        || p.accentColor || p.themeColors.length || p.fakeUserId || p.rawBadges.length);
+}
+
 function resolveOverride(userId: string | undefined): ProfileSource | undefined {
     if (!userId) return undefined;
     // A local spoof applied onto this person (dev-only, never published) wins first,
@@ -56,11 +62,13 @@ function resolveOverride(userId: string | undefined): ProfileSource | undefined 
     const localTarget = isAllowed() ? settings.store.localOverrides[userId] : undefined;
     const localSelf = isSelf(userId) && isAllowed() ? settings.store.profiles[userId] : undefined;
     const raw = localTarget ?? localSelf ?? getRemoteProfile(userId);
-    // Profiles saved (locally or to the directory) before a field like
-    // rawBadges existed won't have it at all, and reading .length off a
-    // missing field crashes the renderer on every profile view that hits
-    // one, not just the stale one, since this runs for every profile open.
-    return raw ? { ...EMPTY_PROFILE, ...raw } : undefined;
+    if (!raw) return undefined;
+    // Reset stores an all-empty profile; treat that (and empty directory entries)
+    // as no override so real badges, Nitro and the rest come back fully.
+    // ...EMPTY_PROFILE first so profiles saved before a field like rawBadges
+    // existed still get it, instead of crashing on a .length read.
+    const resolved = { ...EMPTY_PROFILE, ...raw };
+    return hasAnyOverride(resolved) ? resolved : undefined;
 }
 
 function overrideUser(user: User): User {
