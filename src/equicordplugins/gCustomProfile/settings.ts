@@ -21,6 +21,7 @@ export const EMPTY_PROFILE: ProfileSource = {
     joinDate: "",
     bio: "",
     accentColor: "",
+    themeColors: [],
     rawBadges: []
 };
 

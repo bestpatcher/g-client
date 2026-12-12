@@ -92,6 +92,7 @@ function profileFromUser(user: User, profile?: UserProfile): ProfileSource {
         joinDate: user.createdAt.toISOString(),
         bio: profile?.bio ?? "",
         accentColor: profile?.accentColor != null ? `#${profile.accentColor.toString(16).padStart(6, "0")}` : "",
+        themeColors: (profile as { themeColors?: number[]; } | undefined)?.themeColors?.slice(0, 2) ?? [],
         rawBadges: profile?.badges?.map(b => ({ icon: b.icon, description: b.description })) ?? []
     };
 }

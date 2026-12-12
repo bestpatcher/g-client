@@ -115,6 +115,7 @@ function overrideProfile<T extends UserProfileBase>(userId: string | undefined, 
     if (source.bannerUrl) patch.banner = "gclient-custom-profile" as T["banner"];
     if (source.accentColor) patch.accentColor = parseInt(source.accentColor.replace("#", ""), 16) as T["accentColor"];
     if (source.bio) patch.bio = source.bio as T["bio"];
+    if (source.themeColors.length) (patch as Partial<UserProfile> & { themeColors?: number[]; }).themeColors = source.themeColors;
     // Replace the badge row outright, even when the copied account had none, so
     // the real account's own badges (Nitro included) never leak through a copy.
     patch.badges = source.rawBadges.map((b, i) => ({

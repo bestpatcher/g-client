@@ -31,6 +31,8 @@ export interface ProfileSource {
     bio: string;
     /** Hex color string like "#5865f2". Empty means no override. */
     accentColor: string;
+    /** Profile theme as [primary, secondary] ints. Empty means no override. */
+    themeColors: number[];
     /**
      * Real badge icons copied byte for byte from a profile fetched via Copy
      * Profile. Not editable in the Edit tab: Discord's own badge art
