@@ -17,6 +17,7 @@
 */
 
 import "./updater";
+import "./forceUpdate";
 import "./ipcPlugins";
 import "./settings";
 

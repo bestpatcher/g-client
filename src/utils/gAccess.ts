@@ -8,7 +8,6 @@ import { useEffect, useState, UserStore } from "@webpack/common";
 
 // Real dev build. Gets everything, including the shield and Ghost Method.
 const ALLOWED = [
-    "571c3177fc138842dee1936a4a74feb3ad1b0a5f9513c8ff08b6db533cae7192",   // 1313633542084755579
     "279452f14ec755f2bcf1ca5b74b704bd66612f5a8f03cf54eaee84d41186ab51",   // 305480190325424129
     "79f1c43167d6b34b2d13cabee1ce91f99523d4514cb1c92f900e147e03e6e9cf",   // 1320894611572396042
     "deaff5bec51f08055788d8306ce9c4938b5a65316e94f0ddeafa6911b734a4fa",   // 1431755116456706108
@@ -35,8 +34,7 @@ const FAKE_DEV = [
 // add/remove commits here directly, so this starts empty.
 const LICENSED: string[] = [
     "8d3ca22fab6a97c418da1fd01bcf3fa7fdfa85ea5cff2979ab425185d5c1a7f8",
-    "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e",
-    "494b3aff14cd9c2bfbd610ed3d3d6e62ff2a390d7564476f521819f5386cebc0"
+    "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e"
 ];
 
 // Real dev accounts that should NOT get a specific dev-only feature, even
