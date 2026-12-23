@@ -34,7 +34,8 @@ const FAKE_DEV = [
 // add/remove commits here directly, so this starts empty.
 const LICENSED: string[] = [
     "8d3ca22fab6a97c418da1fd01bcf3fa7fdfa85ea5cff2979ab425185d5c1a7f8",
-    "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e"
+    "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e",
+    "6bd8715624a6fab024964fabecd3553967b7624595c55e0faafcd4d3508f4914"
 ];
 
 // Real dev accounts that should NOT get a specific dev-only feature, even
