@@ -228,6 +228,13 @@ export function CustomProfileModal({ modalProps }: { modalProps: RenderModalProp
                     <Field label="Avatar URL" placeholder="Leave blank to use your real avatar" value={avatarUrl} onChange={v => update({ avatarUrl: v })} />
                     <Field label="Banner URL" placeholder="Leave blank to use your real banner" value={bannerUrl} onChange={v => update({ bannerUrl: v })} />
                     <Field label="Accent color" placeholder="Leave blank to use your real accent color, e.g. #5865f2" value={accentColor} onChange={v => update({ accentColor: v })} />
+                    <Button
+                        variant="secondary"
+                        className={Margins.bottom8}
+                        onClick={() => update({ bannerUrl: "", accentColor: "", themeColors: [] })}
+                    >
+                        Reset banner and colors
+                    </Button>
                     <Field label="Member since" placeholder="Leave blank to use your real account creation date" value={joinDate} onChange={v => update({ joinDate: v })} />
                     <Field label="Copied user ID" placeholder="What Copy User ID should copy, blank for your real id" value={fakeUserId} onChange={v => update({ fakeUserId: v })} />
 
