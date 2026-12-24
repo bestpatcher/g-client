@@ -9,7 +9,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { EquicordDevs } from "@utils/constants";
 import { Margins } from "@utils/margins";
 import definePlugin from "@utils/types";
-import { FluxDispatcher, showToast, Toasts } from "@webpack/common";
+import { FluxDispatcher, showToast } from "@webpack/common";
 
 function reset(guildId?: string) {
     FluxDispatcher.dispatch({
@@ -19,7 +19,7 @@ function reset(guildId?: string) {
         pendingThemeColors: null,
         pendingAccentColor: null
     });
-    showToast("Banner and colors reset. Hit Save to apply.", Toasts.Type.SUCCESS);
+    showToast({ text: "Banner and colors reset. Hit Save to apply.", variant: "success" });
 }
 
 export default definePlugin({
