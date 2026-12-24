@@ -16,8 +16,7 @@ function reset(guildId?: string) {
         type: "USER_PROFILE_SETTINGS_SET_PENDING_CHANGES",
         ...(guildId ? { guildId } : {}),
         pendingBanner: null,
-        pendingThemeColors: null,
-        pendingAccentColor: null
+        pendingThemeColors: null
     });
     showToast({ text: "Banner and colors reset. Hit Save to apply.", variant: "success" });
 }
