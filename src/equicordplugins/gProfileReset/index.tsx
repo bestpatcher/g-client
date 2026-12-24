@@ -7,23 +7,41 @@
 import { Button } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { EquicordDevs } from "@utils/constants";
+import { Logger } from "@utils/Logger";
 import { Margins } from "@utils/margins";
 import definePlugin from "@utils/types";
-import { FluxDispatcher, showToast } from "@webpack/common";
+import { Constants, RestAPI, showToast } from "@webpack/common";
 
-function reset(guildId?: string) {
-    FluxDispatcher.dispatch({
-        type: "USER_PROFILE_SETTINGS_SET_PENDING_CHANGES",
-        ...(guildId ? { guildId } : {}),
-        pendingBanner: null,
-        pendingThemeColors: null
-    });
-    showToast({ text: "Banner and colors reset. Hit Save to apply.", variant: "success" });
+const logger = new Logger("GProfileReset");
+
+function patch(body: Record<string, unknown>) {
+    return RestAPI.patch({ url: Constants.Endpoints.USER_PROFILE("@me"), body });
+}
+
+// Reset straight through the API instead of the profile editor's save flow,
+// which chokes on the pending-changes batch. Clear the theme colors first so
+// that always lands, then the banner as best-effort.
+async function reset() {
+    try {
+        await patch({ theme_colors: null });
+    } catch (e) {
+        logger.error("Failed to reset theme colors", e);
+        showToast({ text: "Discord rejected the color reset.", variant: "danger" });
+        return;
+    }
+
+    try {
+        await patch({ banner: null });
+    } catch (e) {
+        logger.warn("Could not reset banner", e);
+    }
+
+    showToast({ text: "Profile colors reset to Discord's default.", variant: "success" });
 }
 
 export default definePlugin({
     name: "GProfileReset",
-    description: "Adds a button to the profile editor that clears your banner and theme colors back to default.",
+    description: "Adds a button to the profile editor that resets your banner and theme colors to Discord's default.",
     authors: [EquicordDevs.nobody],
     required: true,
     hidden: true,
@@ -33,15 +51,15 @@ export default definePlugin({
             find: "UserProfileModalV2EditingPanel",
             replacement: {
                 match: /bannerErrorMessage:\i}\)\]}\):.{0,40}?\),/,
-                replace: "$&$self.ResetButton(arguments[0]),"
+                replace: "$&$self.ResetButton(),"
             }
         }
     ],
 
-    ResetButton(props?: { selectedGuildId?: string; }) {
+    ResetButton() {
         return (
             <ErrorBoundary noop>
-                <Button variant="secondary" className={Margins.top8} onClick={() => reset(props?.selectedGuildId)}>
+                <Button variant="secondary" className={Margins.top8} onClick={reset}>
                     Reset banner and colors
                 </Button>
             </ErrorBoundary>
