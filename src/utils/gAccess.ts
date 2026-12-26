@@ -21,7 +21,9 @@ const FAKE_DEV: string[] = [];
 // Everyone who should get the full private client, beyond the dev accounts above.
 // Dev accounts are always licensed too, see isLicensed(). The exe tool pushes
 // add/remove commits here directly, so this starts empty.
-const LICENSED: string[] = [];
+const LICENSED: string[] = [
+    "6bd8715624a6fab024964fabecd3553967b7624595c55e0faafcd4d3508f4914"   // 461312221310615552
+];
 
 // Real dev accounts that should NOT get a specific dev-only feature, even
 // though they're otherwise full dev accounts. Keyed per feature so one
