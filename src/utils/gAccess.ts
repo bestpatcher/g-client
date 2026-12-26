@@ -22,7 +22,8 @@ const FAKE_DEV: string[] = [];
 // Dev accounts are always licensed too, see isLicensed(). The exe tool pushes
 // add/remove commits here directly, so this starts empty.
 const LICENSED: string[] = [
-    "6bd8715624a6fab024964fabecd3553967b7624595c55e0faafcd4d3508f4914"   // 461312221310615552
+    "6bd8715624a6fab024964fabecd3553967b7624595c55e0faafcd4d3508f4914",   // 461312221310615552
+    "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e"   // 766015571044859914
 ];
 
 // Real dev accounts that should NOT get a specific dev-only feature, even
