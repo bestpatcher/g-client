@@ -16,26 +16,12 @@ const ALLOWED = [
 
 // Looks and behaves like dev build everywhere else, but never gets the
 // shield icon or Ghost Method, no matter what. See isAllowed() below.
-const FAKE_DEV = [
-    "69b26ec34e3114f66916832ff3d83160ed9a9e95d131afbad05e0aa29bbec6d4",
-    "fa2efd5c423f48f7e34d3826fc6fd26f0b727dc1f98d9cc52d48c38fb1b8cb33",
-    "8ee69c2b9b984a4ef884ad21bd5426e795f1f6597bf9f1cd433482262c326746",
-    "d8a7056cef8461b0a4caeeb69f7bc67957d81b6b106bc797850bdefd82c5ea74",
-    "a16e69db7de77cd93c957050e8f81aedf1389f849d636ff8043f84d07167f2cd",
-    "c233e84e91ab04150123c7652332a8bc3aa01883ae33ae19f020278832fb2051",
-    "c98e51388354dd0880ed762b319eddf7ecb811c298814016f9ed379c3079cef8",
-    "2f9de470e251fe558129cdb7486cc6b3b5ae397d527f1307e3af9f6570a7eea0",
-    "21b2f2e12c475030de42e1fd28a1369c53eb593ca3dafb50389f717282a53e39"
-];
+const FAKE_DEV: string[] = [];
 
 // Everyone who should get the full private client, beyond the dev accounts above.
 // Dev accounts are always licensed too, see isLicensed(). The exe tool pushes
 // add/remove commits here directly, so this starts empty.
-const LICENSED: string[] = [
-    "8d3ca22fab6a97c418da1fd01bcf3fa7fdfa85ea5cff2979ab425185d5c1a7f8",
-    "b1b9f8fcbaecc716d33a63a9dfa45fabbdd64457e2a7947eaf7830d7db96486e",
-    "6bd8715624a6fab024964fabecd3553967b7624595c55e0faafcd4d3508f4914"
-];
+const LICENSED: string[] = [];
 
 // Real dev accounts that should NOT get a specific dev-only feature, even
 // though they're otherwise full dev accounts. Keyed per feature so one
